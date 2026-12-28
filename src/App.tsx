@@ -1,4 +1,9 @@
 import { useEffect, useState } from "react";
+import AuthGuard from "./components/AuthGuard";
+import OnboardingGuard from "./components/OnboardingGuard";
+import SignInPage from "./pages/SignInPage";
+import SignUpPage from "./pages/SignUpPage";
+import OnboardingPage from "./pages/OnboardingPage";
 import {
   ArrowRight, Search, Menu, X, MapPin, ShieldCheck, Star,
   Wrench, ShoppingBag, BriefcaseBusiness, Store, Truck,

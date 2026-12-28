@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { useEffect, useState, type FormEvent } from "react";
+import { requireSupabase } from "../lib/supabase";
 import "./FinancePages.css";
 
 type Gateway = "paystack" | "flutterwave";
@@ -13,8 +13,8 @@ type LedgerEntry = {
   id: string;
   entry_type: string;
   amount_kobo: number;
-  description: string;
-  reference: string;
+  description: string | null;
+  reference: string | null;
   created_at: string;
 };
 
@@ -40,22 +40,29 @@ export default function WalletFundingPage() {
     setError("");
 
     try {
-      const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
+      const db = requireSupabase();
+
+      const {
+        data: sessionData,
+        error: sessionError,
+      } = await db.auth.getSession();
 
       if (sessionError) throw sessionError;
 
       const user = sessionData.session?.user;
-      if (!user) throw new Error("Please sign in to access your wallet.");
+
+      if (!user) {
+        throw new Error("Please sign in to access your wallet.");
+      }
 
       const [walletResult, ledgerResult] = await Promise.all([
-        supabase
+        db
           .from("wallet_accounts")
           .select("available_kobo,pending_kobo")
           .eq("user_id", user.id)
           .maybeSingle(),
 
-        supabase
+        db
           .from("wallet_ledger")
           .select(
             "id,entry_type,amount_kobo,description,reference,created_at"
@@ -75,10 +82,14 @@ export default function WalletFundingPage() {
         }
       );
 
-      setHistory(ledgerResult.data ?? []);
+      setHistory(
+        (ledgerResult.data ?? []) as LedgerEntry[]
+      );
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Unable to load your wallet."
+        err instanceof Error
+          ? err.message
+          : "Unable to load your wallet."
       );
     } finally {
       setLoading(false);
@@ -89,7 +100,9 @@ export default function WalletFundingPage() {
     void loadWallet();
   }, []);
 
-  async function fundWallet(event: React.FormEvent<HTMLFormElement>) {
+  async function fundWallet(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
     setError("");
     setNotice("");
@@ -106,21 +119,33 @@ export default function WalletFundingPage() {
       return;
     }
 
+    if (!Number.isInteger(amountNumber)) {
+      setError("Enter a whole amount in naira.");
+      return;
+    }
+
     setPaying(true);
 
     try {
-      const { data: sessionData, error: sessionError } =
-        await supabase.auth.getSession();
+      const db = requireSupabase();
+
+      const {
+        data: sessionData,
+        error: sessionError,
+      } = await db.auth.getSession();
 
       if (sessionError) throw sessionError;
+
       if (!sessionData.session) {
-        throw new Error("Your session has expired. Please sign in again.");
+        throw new Error(
+          "Your session has expired. Please sign in again."
+        );
       }
 
       const idempotencyKey = crypto.randomUUID();
 
       const { data, error: functionError } =
-        await supabase.functions.invoke("afrinet-payment-init", {
+        await db.functions.invoke("afrinet-payment-init", {
           body: {
             gateway,
             context_type: "wallet_funding",
@@ -132,21 +157,29 @@ export default function WalletFundingPage() {
         });
 
       if (functionError) throw functionError;
+
       if (!data?.checkout_url) {
-        throw new Error(data?.error || "Checkout could not be started.");
+        throw new Error(
+          data?.error || "Checkout could not be started."
+        );
       }
 
       const checkoutUrl = new URL(data.checkout_url);
 
       if (checkoutUrl.protocol !== "https:") {
-        throw new Error("The payment gateway returned an invalid checkout URL.");
+        throw new Error(
+          "The payment gateway returned an invalid checkout URL."
+        );
       }
 
       window.location.assign(checkoutUrl.toString());
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Wallet funding could not start."
+        err instanceof Error
+          ? err.message
+          : "Wallet funding could not start."
       );
+
       setPaying(false);
     }
   }
@@ -156,33 +189,62 @@ export default function WalletFundingPage() {
       <div className="finance-container">
         <header className="finance-header">
           <div>
-            <span className="finance-eyebrow">AFRINET WALLET</span>
+            <span className="finance-eyebrow">
+              AFRINET WALLET
+            </span>
+
             <h1>Fund your wallet</h1>
-            <p>Add money securely to pay for services and purchases.</p>
+
+            <p>
+              Add money securely to pay for services and purchases.
+            </p>
           </div>
+
           <div className="finance-logo">A</div>
         </header>
 
-        {error && <div className="finance-alert error">{error}</div>}
-        {notice && <div className="finance-alert success">{notice}</div>}
+        {error && (
+          <div className="finance-alert error">
+            {error}
+          </div>
+        )}
+
+        {notice && (
+          <div className="finance-alert success">
+            {notice}
+          </div>
+        )}
 
         <section className="wallet-balance-card">
           <span>Available balance</span>
-          <h2>{loading ? "Loading..." : naira(wallet?.available_kobo ?? 0)}</h2>
+
+          <h2>
+            {loading
+              ? "Loading..."
+              : naira(wallet?.available_kobo ?? 0)}
+          </h2>
+
           <div className="wallet-pending">
             Pending balance:{" "}
-            {loading ? "—" : naira(wallet?.pending_kobo ?? 0)}
+            {loading
+              ? "—"
+              : naira(wallet?.pending_kobo ?? 0)}
           </div>
         </section>
 
         <section className="finance-card">
           <div className="finance-card-heading">
             <h2>Add funds</h2>
-            <span className="secure-label">Secure checkout</span>
+            <span className="secure-label">
+              Secure checkout
+            </span>
           </div>
 
           <form onSubmit={fundWallet}>
-            <label htmlFor="fund-amount">Amount (₦)</label>
+            <label htmlFor="fund-amount">
+              Amount (₦)
+            </label>
+
             <input
               id="fund-amount"
               type="number"
@@ -191,7 +253,9 @@ export default function WalletFundingPage() {
               step="1"
               placeholder="Enter amount"
               value={amount}
-              onChange={(event) => setAmount(event.target.value)}
+              onChange={(event) =>
+                setAmount(event.target.value)
+              }
               required
             />
 
@@ -207,7 +271,9 @@ export default function WalletFundingPage() {
               ))}
             </div>
 
-            <label className="gateway-label">Choose payment method</label>
+            <label className="gateway-label">
+              Choose payment method
+            </label>
 
             <div className="gateway-options">
               <button
@@ -217,11 +283,17 @@ export default function WalletFundingPage() {
                 }`}
                 onClick={() => setGateway("paystack")}
               >
-                <span className="gateway-symbol paystack-symbol">P</span>
+                <span className="gateway-symbol paystack-symbol">
+                  P
+                </span>
+
                 <span>
                   <strong>Paystack</strong>
-                  <small>Card, transfer and supported methods</small>
+                  <small>
+                    Card, transfer and supported methods
+                  </small>
                 </span>
+
                 <span className="gateway-check">
                   {gateway === "paystack" ? "✓" : ""}
                 </span>
@@ -234,11 +306,15 @@ export default function WalletFundingPage() {
                 }`}
                 onClick={() => setGateway("flutterwave")}
               >
-                <span className="gateway-symbol flutter-symbol">F</span>
+                <span className="gateway-symbol flutter-symbol">
+                  F
+                </span>
+
                 <span>
                   <strong>Flutterwave</strong>
                   <small>Secure online payment</small>
                 </span>
+
                 <span className="gateway-check">
                   {gateway === "flutterwave" ? "✓" : ""}
                 </span>
@@ -247,6 +323,7 @@ export default function WalletFundingPage() {
 
             <div className="funding-summary">
               <span>Amount to fund</span>
+
               <strong>
                 {amount && Number(amount) > 0
                   ? naira(Math.round(Number(amount) * 100))
@@ -254,13 +331,18 @@ export default function WalletFundingPage() {
               </strong>
             </div>
 
-            <button className="finance-primary-button" disabled={paying}>
-              {paying ? "Connecting to checkout..." : "Continue to payment"}
+            <button
+              className="finance-primary-button"
+              disabled={paying || loading}
+            >
+              {paying
+                ? "Connecting to checkout..."
+                : "Continue to payment"}
             </button>
 
             <p className="finance-footnote">
-              Your wallet is credited only after AFRINET verifies successful
-              payment from the selected gateway.
+              Your wallet is credited only after AFRINET verifies
+              successful payment from the selected gateway.
             </p>
           </form>
         </section>
@@ -268,35 +350,53 @@ export default function WalletFundingPage() {
         <section className="finance-card">
           <div className="finance-card-heading">
             <h2>Recent wallet activity</h2>
+
             <button
               type="button"
               className="text-button"
               onClick={() => void loadWallet()}
+              disabled={loading}
             >
               Refresh
             </button>
           </div>
 
           {loading ? (
-            <p className="empty-state">Loading transactions...</p>
+            <p className="empty-state">
+              Loading transactions...
+            </p>
           ) : history.length === 0 ? (
-            <p className="empty-state">Your wallet activity will appear here.</p>
+            <p className="empty-state">
+              Your wallet activity will appear here.
+            </p>
           ) : (
             <div className="finance-history">
               {history.map((entry) => (
-                <div className="history-row" key={entry.id}>
+                <div
+                  className="history-row"
+                  key={entry.id}
+                >
                   <div className="history-icon">
                     {entry.amount_kobo >= 0 ? "↓" : "↑"}
                   </div>
+
                   <div className="history-description">
-                    <strong>{entry.description || entry.entry_type}</strong>
+                    <strong>
+                      {entry.description || entry.entry_type}
+                    </strong>
+
                     <small>
-                      {new Date(entry.created_at).toLocaleString()}
+                      {new Date(
+                        entry.created_at
+                      ).toLocaleString("en-NG")}
                     </small>
                   </div>
+
                   <strong
                     className={
-                      entry.amount_kobo >= 0 ? "amount-positive" : "amount-negative"
+                      entry.amount_kobo >= 0
+                        ? "amount-positive"
+                        : "amount-negative"
                     }
                   >
                     {entry.amount_kobo >= 0 ? "+" : ""}

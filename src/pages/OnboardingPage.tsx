@@ -200,9 +200,8 @@ function recoverPreRegistration(
   if (userRole === "professional") {
     joinReason = "offer_services";
   } else if (
-    userRole === "business_owner" ||
-    userRole === "reseller" ||
-    userRole === "wholesaler"
+    (["business_owner", "reseller", "wholesaler"] as UserRole[])
+      .includes(userRole)
   ) {
     joinReason = "sell_products";
   } else if (userRole === "multiple_roles") {

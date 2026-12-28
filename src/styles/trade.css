@@ -1,0 +1,252 @@
+.marketplace-page {
+width: min(1180px, 100%);
+margin: 0 auto;
+padding: 28px 22px 70px;
+color: #f7f4fb;
+}
+.marketplace-hero {
+padding: 46px 34px;
+border: 1px solid #352344;
+border-radius: 24px;
+background: radial-gradient(ellipse at 85% 15%, #43205e 0, #1b1027 42%, #100b18 100%);
+}
+.marketplace-eyebrow {
+color: #b99bd5;
+font-size: 11px;
+font-weight: 800;
+letter-spacing: 2px;
+}
+.marketplace-hero h1, .trade-form-heading h1, .marketplace-page > h1 {
+margin: 13px 0;
+font-size: clamp(30px, 5vw, 52px);
+line-height: 1.08;
+}
+.marketplace-hero h1 em { color: #b8ff63; font-style: normal; }
+.marketplace-hero p { color: #c6bbd0; max-width: 560px; }
+.marketplace-actions, .trade-categories, .trade-product-meta, .trade-order-controls {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 10px;
+}
+.marketplace-actions { margin-top: 25px; }
+.marketplace-action, .trade-categories button, .trade-order-controls button,
+.trade-seller-row button {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 8px;
+padding: 11px 15px;
+border: 1px solid #49345a;
+border-radius: 12px;
+background: #21152d;
+color: #f8f4fb;
+text-decoration: none;
+cursor: pointer;
+}
+.marketplace-action.primary, .trade-buy-button {
+background: #b8ff63;
+border: 0;
+color: #171b10;
+font-weight: 800;
+}
+.trade-search {
+display: flex;
+align-items: center;
+gap: 12px;
+margin: 24px 0 16px;
+padding: 0 16px;
+min-height: 54px;
+border: 1px solid #49345a;
+border-radius: 14px;
+background: #171020;
+}
+.trade-search input {
+width: 100%;
+border: 0;
+outline: 0;
+color: white;
+background: transparent;
+font: inherit;
+}
+.trade-categories { margin: 16px 0 28px; }
+.trade-categories button.active { background: #b8ff63; color: #171b10; border-color: #b8ff63; }
+.trade-section-heading {
+display: flex;
+align-items: end;
+justify-content: space-between;
+gap: 15px;
+margin-bottom: 18px;
+}
+.trade-section-heading h2 { margin: 5px 0; }
+.trade-section-heading > span, .trade-store-name, .trade-product-info small { color: #a99ab6; }
+.trade-product-grid {
+display: grid;
+grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+gap: 16px;
+}
+.trade-product-card {
+overflow: hidden;
+border: 1px solid #352640;
+border-radius: 17px;
+background: #171020;
+color: #f7f4fb;
+text-decoration: none;
+transition: transform .18s ease, border-color .18s ease;
+}
+.trade-product-card:hover { transform: translateY(-3px); border-color: #9470b2; }
+.trade-product-image {
+position: relative;
+display: grid;
+place-items: center;
+aspect-ratio: 1 / .86;
+overflow: hidden;
+background: #24182f;
+color: #a78bbd;
+}
+.trade-product-image img, .trade-details-image img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+.trade-condition {
+position: absolute;
+top: 10px;
+left: 10px;
+padding: 5px 8px;
+border-radius: 20px;
+background: #100b18dd;
+color: #d7ffc0;
+font-size: 10px;
+text-transform: capitalize;
+}
+.trade-product-info { padding: 13px; }
+.trade-product-info h3 { margin: 0 0 8px; font-size: 15px; }
+.trade-product-info > strong { color: #b8ff63; font-size: 17px; }
+.trade-product-info p { margin: 8px 0 4px; font-size: 12px; }
+.trade-product-info small { display: flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 11px; }
+.trade-empty {
+display: grid;
+justify-items: center;
+gap: 10px;
+padding: 48px 20px;
+border: 1px dashed #59416b;
+border-radius: 18px;
+text-align: center;
+color: #c7b8d2;
+}
+.trade-empty h2, .trade-empty h3, .trade-empty p { margin: 0; }
+.trade-empty a, .trade-back-link { color: #b8ff63; }
+.trade-details-layout {
+display: grid;
+grid-template-columns: minmax(0, 1.1fr) minmax(280px, .9fr);
+gap: 34px;
+margin-top: 22px;
+}
+.trade-details-image {
+display: grid;
+place-items: center;
+min-height: 340px;
+overflow: hidden;
+border-radius: 20px;
+background: #21152d;
+color: #a78bbd;
+}
+.trade-details-info h1 { font-size: clamp(28px, 4vw, 42px); }
+.trade-details-info h2 { color: #b8ff63; }
+.trade-product-meta { color: #c8bbd2; }
+.trade-buy-button {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 9px;
+width: fit-content;
+padding: 14px 19px;
+border-radius: 12px;
+text-decoration: none;
+cursor: pointer;
+}
+.trade-buy-button:disabled { opacity: .55; cursor: not-allowed; }
+.trade-form-page { max-width: 760px; }
+.trade-form-heading { margin-bottom: 24px; }
+.trade-form {
+display: grid;
+gap: 16px;
+margin: 20px 0;
+padding: 22px;
+border: 1px solid #3b2a49;
+border-radius: 18px;
+background: #171020;
+}
+.trade-form label, .trade-checkout-summary label {
+display: grid;
+gap: 7px;
+color: #d9cfe1;
+font-size: 13px;
+font-weight: 650;
+}
+.trade-form input, .trade-form textarea, .trade-form select,
+.trade-checkout-summary input {
+width: 100%;
+box-sizing: border-box;
+padding: 12px 13px;
+border: 1px solid #49345a;
+border-radius: 10px;
+outline: 0;
+background: #100b18;
+color: #fff;
+font: inherit;
+}
+.trade-form input:focus, .trade-form textarea:focus, .trade-form select:focus {
+border-color: #b8ff63;
+}
+.trade-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.trade-checkout-summary {
+display: grid;
+gap: 12px;
+padding: 20px;
+border: 1px solid #49345a;
+border-radius: 16px;
+background: #21152d;
+}
+.trade-checkout-summary h2 { color: #b8ff63; }
+.trade-orders-list, .trade-seller-list { display: grid; gap: 12px; margin-top: 20px; }
+.trade-order-card, .trade-seller-row, .trade-order-item {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 15px;
+padding: 16px;
+border: 1px solid #3b2a49;
+border-radius: 14px;
+background: #171020;
+color: #f7f4fb;
+text-decoration: none;
+}
+.trade-order-icon { color: #b8ff63; }
+.trade-order-main, .trade-order-side { display: grid; gap: 5px; }
+.trade-order-main span, .trade-order-main small, .trade-order-item p { color: #aa9bb6; }
+.trade-order-side { text-align: right; }
+.trade-status {
+display: inline-block;
+width: fit-content;
+padding: 5px 9px;
+border-radius: 20px;
+background: #30243b;
+color: #d8c8e5;
+font-size: 11px;
+text-transform: capitalize;
+}
+.trade-status.delivered { background: #1c3821; color: #b8ff63; }
+.trade-status.cancelled, .trade-status.rejected { background: #402326; color: #ffb5b5; }
+.trade-order-total { display: flex; justify-content: space-between; padding-top: 14px; border-top: 1px solid #49345a; }
+.trade-order-total strong { color: #b8ff63; }
+.trade-error { color: #ffaaaa; }
+@media (max-width: 680px) {
+.marketplace-page { padding: 18px 14px 55px; }
+.marketplace-hero { padding: 30px 20px; }
+.trade-details-layout { grid-template-columns: 1fr; gap: 20px; }
+.trade-details-image { min-height: 260px; }
+.trade-form-row { grid-template-columns: 1fr; }
+.trade-order-card { align-items: flex-start; }
+}

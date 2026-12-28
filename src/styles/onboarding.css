@@ -1,0 +1,185 @@
+.signup-question {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 13px;
+}
+
+.signup-question-number,
+.onboarding-progress-label {
+  color: var(--green);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.signup-question label {
+  margin: 0;
+  color: #f5effb;
+  font: 600 15px "Space Grotesk", sans-serif;
+}
+
+.signup-question select,
+.onboarding-form select,
+.onboarding-form input,
+.onboarding-form textarea {
+  width: 100%;
+  min-height: 49px;
+  padding: 13px 14px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 9px;
+  outline: none;
+  color: #f8f6fb;
+  background: #1b1425;
+  font: 12px "DM Sans", sans-serif;
+}
+
+.signup-question select:focus,
+.onboarding-form select:focus,
+.onboarding-form input:focus,
+.onboarding-form textarea:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px rgba(184,243,107,.08);
+}
+
+.signup-question select option,
+.onboarding-form select option {
+  color: white;
+  background: #1b1425;
+}
+
+.signup-divider {
+  height: 1px;
+  margin: 22px 0;
+  background: var(--border);
+}
+
+.onboarding-card {
+  max-width: 570px;
+}
+
+.onboarding-progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin: 28px 0 9px;
+}
+
+.onboarding-progress-label strong {
+  color: white;
+  font-size: 10px;
+}
+
+.onboarding-progress-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: rgba(255,255,255,.1);
+}
+
+.onboarding-progress-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--green);
+  transition: width .25s ease;
+}
+
+.onboarding-form {
+  margin-top: 32px;
+}
+
+.onboarding-step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid rgba(184,243,107,.25);
+  border-radius: 12px;
+  color: var(--green);
+  background: rgba(184,243,107,.08);
+  font: 700 15px "Space Grotesk";
+}
+
+.onboarding-form h2 {
+  margin: 18px 0 8px;
+  color: white;
+  font: 600 25px/1.25 "Space Grotesk", sans-serif;
+  letter-spacing: -.7px;
+}
+
+.onboarding-question-description {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.onboarding-form textarea {
+  min-height: 130px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.onboarding-form input::placeholder,
+.onboarding-form textarea::placeholder {
+  color: #82778f;
+}
+
+.onboarding-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.onboarding-back {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 45px;
+  padding: 0 13px;
+  color: #c9bfd3;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.onboarding-back:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+
+.onboarding-next {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: auto;
+  min-width: 150px;
+  margin: 0;
+}
+
+.auth-success {
+  padding: 12px;
+  border: 1px solid rgba(184,243,107,.2);
+  border-radius: 9px;
+  color: var(--green);
+  background: rgba(184,243,107,.07);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .onboarding-form h2 {
+    font-size: 22px;
+  }
+
+  .onboarding-controls {
+    align-items: stretch;
+  }
+
+  .onboarding-next {
+    flex: 1;
+    min-width: 0;
+  }
+}

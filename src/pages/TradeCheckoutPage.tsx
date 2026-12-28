@@ -35,8 +35,8 @@ delivery_phone: phone,
 delivery_address: address,
 buyer_note: note,
 });
-navigate("/naijatrade/orders/${order.id}");
 } catch (err) {
+  navigate(`/naijatrade/orders/${order.id}`);
 setError(err instanceof Error ? err.message : 'Could not submit your order.');
 } finally {
 setSubmitting(false);

@@ -1,7 +1,12 @@
 
 import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  SkipForward,
+} from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import { saveOnboarding } from "../lib/onboarding";
@@ -79,8 +84,8 @@ const questions: Question[] = [
   {
     key: "products_to_sell",
     title: "What products do you sell or plan to sell?",
-    description: "If you do not sell products, you can write not applicable.",
-    placeholder: "Describe your products or write not applicable",
+    description: "If you do not sell products, you can skip this question.",
+    placeholder: "Describe your products",
     type: "textarea",
   },
   {
@@ -218,9 +223,8 @@ function getAccountType(role: UserRole) {
   if (role === "professional") return "professional" as const;
 
   if (
-    role === "business_owner" ||
-    role === "reseller" ||
-    role === "wholesaler"
+    (["business_owner", "reseller", "wholesaler"] as UserRole[])
+      .includes(role)
   ) {
     return "business" as const;
   }
@@ -265,7 +269,7 @@ export default function OnboardingPage() {
     setError("");
 
     if (!currentValue.trim()) {
-      setError("Please provide an answer before continuing.");
+      setError("Please answer this question or choose Skip.");
       return;
     }
 
@@ -274,21 +278,22 @@ export default function OnboardingPage() {
     }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function skipStep() {
     setError("");
 
-    if (!currentValue.trim()) {
-      setError("Please provide an answer before continuing.");
+    if (step < questions.length - 1) {
+      setStep((current) => current + 1);
       return;
     }
 
-    if (!user) {
-      setError("Your session has expired. Please sign in again.");
-      return;
-    }
+    void finishOnboarding();
+  }
+
+  async function finishOnboarding() {
+    if (!user || busy) return;
 
     setBusy(true);
+    setError("");
 
     try {
       const metadata = (user.user_metadata ?? {}) as Record<
@@ -296,37 +301,53 @@ export default function OnboardingPage() {
         unknown
       >;
 
-      // Recover old accounts that were created without the
-      // two pre-registration answers in their metadata.
       const preRegistration = recoverPreRegistration(
         metadata,
         profile?.account_type,
         answers
       );
 
-      // Save all ten answers and the recovered registration
-      // answers before marking the profile as complete.
+      // Save onboarding completion and any answers supplied.
+      // This is what the onboarding route guard checks.
       await saveOnboarding(
         user.id,
         preRegistration,
         answers
       );
 
-      await updateProfile({
-        full_name: answers.full_name.trim(),
-        location: [
-          answers.city.trim(),
-          answers.state.trim(),
-        ]
-          .filter(Boolean)
-          .join(", "),
-        account_type: getAccountType(
-          preRegistration.user_role
-        ),
+      // Profile details are helpful but should not prevent
+      // a user from entering AFRINET if this optional update fails.
+      const profileUpdates: Parameters<typeof updateProfile>[0] = {
+        account_type: getAccountType(preRegistration.user_role),
         profile_completed: true,
-      });
+      };
 
-      // OnboardingGuard checks the completed metadata.
+      const fullName = answers.full_name.trim();
+
+      if (fullName) {
+        profileUpdates.full_name = fullName;
+      }
+
+      const location = [
+        answers.city.trim(),
+        answers.state.trim(),
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+      if (location) {
+        profileUpdates.location = location;
+      }
+
+      try {
+        await updateProfile(profileUpdates);
+      } catch (profileError) {
+        console.error(
+          "AFRINET optional profile update failed:",
+          profileError
+        );
+      }
+
       navigate("/account", { replace: true });
     } catch (err) {
       console.error("AFRINET onboarding completion failed:", err);
@@ -335,12 +356,17 @@ export default function OnboardingPage() {
         readableAuthError(
           err instanceof Error
             ? err.message
-            : "We could not save your answers. Please try again."
+            : "We could not complete onboarding. Please try again."
         )
       );
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await finishOnboarding();
   }
 
   if (!user) {
@@ -349,7 +375,7 @@ export default function OnboardingPage() {
         <section className="auth-card">
           <h1>Sign in to continue</h1>
           <p className="auth-description">
-            Sign in to complete your AFRINET onboarding questions.
+            Sign in to complete your AFRINET onboarding.
           </p>
           <button
             className="auth-submit"
@@ -374,7 +400,8 @@ export default function OnboardingPage() {
         <h1>Let's get to know you</h1>
 
         <p className="auth-description">
-          Answer these ten questions so we can make AFRINET more useful to you.
+          Answer these ten questions to personalise your AFRINET experience.
+          You can skip any question.
         </p>
 
         <div className="onboarding-progress-label">
@@ -408,7 +435,7 @@ export default function OnboardingPage() {
               onChange={(event) =>
                 updateAnswer(event.target.value)
               }
-              required
+              disabled={busy}
             >
               <option value="">
                 {question.placeholder}
@@ -428,7 +455,7 @@ export default function OnboardingPage() {
               }
               placeholder={question.placeholder}
               rows={5}
-              required
+              disabled={busy}
             />
           ) : (
             <input
@@ -437,7 +464,7 @@ export default function OnboardingPage() {
                 updateAnswer(event.target.value)
               }
               placeholder={question.placeholder}
-              required
+              disabled={busy}
             />
           )}
 
@@ -453,9 +480,7 @@ export default function OnboardingPage() {
               className="onboarding-back"
               onClick={() => {
                 setError("");
-                setStep((current) =>
-                  Math.max(0, current - 1)
-                );
+                setStep((current) => Math.max(0, current - 1));
               }}
               disabled={step === 0 || busy}
             >
@@ -480,7 +505,7 @@ export default function OnboardingPage() {
                 disabled={busy}
               >
                 {busy ? (
-                  "Saving your answers..."
+                  "Completing AFRINET setup..."
                 ) : (
                   <>
                     <CheckCircle2 size={17} />
@@ -490,6 +515,37 @@ export default function OnboardingPage() {
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            className="onboarding-back"
+            onClick={skipStep}
+            disabled={busy}
+            style={{
+              width: "100%",
+              justifyContent: "center",
+              marginTop: "12px",
+              border: "1px solid rgba(255,255,255,0.14)",
+              padding: "13px",
+              borderRadius: "12px",
+            }}
+          >
+            <SkipForward size={16} />
+            {step === questions.length - 1
+              ? "Skip and go to AFRINET"
+              : "Skip this question"}
+          </button>
+
+          <p
+            style={{
+              textAlign: "center",
+              fontSize: "12px",
+              opacity: 0.65,
+              marginTop: "10px",
+            }}
+          >
+            Your answers are optional. You can update your profile later.
+          </p>
         </form>
       </section>
     </main>

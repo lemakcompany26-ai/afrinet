@@ -1,6 +1,10 @@
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 
-import { useCallback, useEffect, useState } from "react";
-import { supabase } from "../lib/supabase";
+import { requireSupabase } from "../lib/supabase";
 import "./AdminFinancePage.css";
 
 type Payout = {
@@ -31,11 +35,18 @@ const money = (kobo: number, currency = "NGN") =>
     maximumFractionDigits: 2,
   }).format(kobo / 100);
 
-const readableDate = (value: string) =>
-  new Date(value).toLocaleString("en-NG", {
+const readableDate = (value: string) => {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleString("en-NG", {
     dateStyle: "medium",
     timeStyle: "short",
   });
+};
 
 export default function AdminFinancePage() {
   const [payouts, setPayouts] = useState<Payout[]>([]);
@@ -50,15 +61,31 @@ export default function AdminFinancePage() {
     setError("");
 
     try {
-      const { data, error: invokeError } =
-        await supabase.functions.invoke("afrinet-admin-finance", {
-          body: { action: "list_payouts" },
-        });
+      const db = requireSupabase();
+
+      const {
+        data,
+        error: invokeError,
+      } = await db.functions.invoke(
+        "afrinet-admin-finance",
+        {
+          body: {
+            action: "list_payouts",
+          },
+        }
+      );
 
       if (invokeError) throw invokeError;
-      if (data?.error) throw new Error(data.error);
 
-      setPayouts(Array.isArray(data?.payouts) ? data.payouts : []);
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      setPayouts(
+        Array.isArray(data?.payouts)
+          ? (data.payouts as Payout[])
+          : []
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -82,31 +109,50 @@ export default function AdminFinancePage() {
     const messages: Record<ActionName, string> = {
       approve_payout:
         "Approve this payout for manual bank transfer?",
+
       reject_payout:
         "Reject this payout? The reserved funds will be returned.",
+
       confirm_payout_paid:
         "Confirm that you have already completed this bank transfer?",
     };
 
-    if (!window.confirm(messages[action])) return;
+    if (!window.confirm(messages[action])) {
+      return;
+    }
 
     setWorkingId(payout.id);
     setError("");
     setNotice("");
 
     try {
-      const { data, error: invokeError } =
-        await supabase.functions.invoke("afrinet-admin-finance", {
+      const db = requireSupabase();
+
+      const {
+        data,
+        error: invokeError,
+      } = await db.functions.invoke(
+        "afrinet-admin-finance",
+        {
           body: {
             action,
             payout_id: payout.id,
             ...extra,
           },
-        });
+        }
+      );
 
       if (invokeError) throw invokeError;
-      if (data?.error) throw new Error(data.error);
-      if (!data?.ok) throw new Error("The operation was not confirmed.");
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      if (!data?.ok) {
+        throw new Error(
+          "The operation was not confirmed."
+        );
+      }
 
       setNotice(
         action === "approve_payout"
@@ -132,10 +178,12 @@ export default function AdminFinancePage() {
     const reason = window.prompt(
       "Enter the reason for rejecting this payout:"
     );
+
     if (reason === null) return;
 
     await runAction(payout, "reject_payout", {
-      reason: reason.trim() || "Rejected by administrator",
+      reason:
+        reason.trim() || "Rejected by administrator",
     });
   };
 
@@ -143,8 +191,14 @@ export default function AdminFinancePage() {
     const reference = window.prompt(
       "Enter the verified bank transfer reference:"
     );
-    if (reference === null || reference.trim().length < 4) {
-      setError("A valid transfer reference is required.");
+
+    if (
+      reference === null ||
+      reference.trim().length < 4
+    ) {
+      setError(
+        "A valid transfer reference is required."
+      );
       return;
     }
 
@@ -156,22 +210,40 @@ export default function AdminFinancePage() {
   const visiblePayouts =
     filter === "all"
       ? payouts
-      : payouts.filter((p) => p.status === filter);
+      : payouts.filter(
+          (payout) => payout.status === filter
+        );
 
   const totalPending = payouts
-    .filter((p) => ["requested", "approved", "processing"].includes(p.status))
-    .reduce((sum, p) => sum + p.amount_kobo, 0);
+    .filter((payout) =>
+      ["requested", "approved", "processing"].includes(
+        payout.status
+      )
+    )
+    .reduce(
+      (sum, payout) => sum + payout.amount_kobo,
+      0
+    );
 
   const count = (status: string) =>
-    payouts.filter((p) => p.status === status).length;
+    payouts.filter(
+      (payout) => payout.status === status
+    ).length;
 
   return (
     <main className="afr-finance">
       <header className="afr-finance-header">
         <div>
-          <span className="afr-finance-eyebrow">AFRINET ADMINISTRATION</span>
+          <span className="afr-finance-eyebrow">
+            AFRINET ADMINISTRATION
+          </span>
+
           <h1>Finance & payouts</h1>
-          <p>Review freelancer withdrawal requests and reconcile transfers.</p>
+
+          <p>
+            Review freelancer withdrawal requests and
+            reconcile transfers.
+          </p>
         </div>
 
         <button
@@ -183,22 +255,36 @@ export default function AdminFinancePage() {
         </button>
       </header>
 
-      {error && <div className="afr-finance-alert error">{error}</div>}
-      {notice && <div className="afr-finance-alert success">{notice}</div>}
+      {error && (
+        <div className="afr-finance-alert error">
+          {error}
+        </div>
+      )}
+
+      {notice && (
+        <div className="afr-finance-alert success">
+          {notice}
+        </div>
+      )}
 
       <section className="afr-finance-stats">
         <article>
           <span>Outstanding requests</span>
           <strong>{count("requested")}</strong>
         </article>
+
         <article>
           <span>Approved / processing</span>
-          <strong>{count("approved") + count("processing")}</strong>
+          <strong>
+            {count("approved") + count("processing")}
+          </strong>
         </article>
+
         <article>
           <span>Paid</span>
           <strong>{count("paid")}</strong>
         </article>
+
         <article className="highlight">
           <span>Outstanding amount</span>
           <strong>{money(totalPending)}</strong>
@@ -214,7 +300,9 @@ export default function AdminFinancePage() {
 
           <select
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            onChange={(event) =>
+              setFilter(event.target.value)
+            }
           >
             <option value="all">All requests</option>
             <option value="requested">New</option>
@@ -226,7 +314,9 @@ export default function AdminFinancePage() {
         </div>
 
         {loading ? (
-          <div className="afr-finance-empty">Loading payout requests...</div>
+          <div className="afr-finance-empty">
+            Loading payout requests...
+          </div>
         ) : visiblePayouts.length === 0 ? (
           <div className="afr-finance-empty">
             No payout requests found.
@@ -237,12 +327,21 @@ export default function AdminFinancePage() {
               const busy = workingId === payout.id;
 
               return (
-                <article className="afr-payout-card" key={payout.id}>
+                <article
+                  className="afr-payout-card"
+                  key={payout.id}
+                >
                   <div className="afr-payout-top">
                     <div>
-                      <span className="afr-payout-label">REQUESTED AMOUNT</span>
+                      <span className="afr-payout-label">
+                        REQUESTED AMOUNT
+                      </span>
+
                       <strong className="afr-payout-amount">
-                        {money(payout.amount_kobo, payout.currency || "NGN")}
+                        {money(
+                          payout.amount_kobo,
+                          payout.currency || "NGN"
+                        )}
                       </strong>
                     </div>
 
@@ -258,14 +357,21 @@ export default function AdminFinancePage() {
                       <span>Freelancer ID</span>
                       <strong>{payout.user_id}</strong>
                     </div>
+
                     <div>
                       <span>Account name</span>
-                      <strong>{payout.account_name || "Not supplied"}</strong>
+                      <strong>
+                        {payout.account_name || "Not supplied"}
+                      </strong>
                     </div>
+
                     <div>
                       <span>Bank code</span>
-                      <strong>{payout.bank_code || "—"}</strong>
+                      <strong>
+                        {payout.bank_code || "—"}
+                      </strong>
                     </div>
+
                     <div>
                       <span>Account ending</span>
                       <strong>
@@ -274,13 +380,19 @@ export default function AdminFinancePage() {
                           : "Not available"}
                       </strong>
                     </div>
+
                     <div>
                       <span>Provider</span>
-                      <strong>{payout.provider || "—"}</strong>
+                      <strong>
+                        {payout.provider || "—"}
+                      </strong>
                     </div>
+
                     <div>
                       <span>Submitted</span>
-                      <strong>{readableDate(payout.created_at)}</strong>
+                      <strong>
+                        {readableDate(payout.created_at)}
+                      </strong>
                     </div>
                   </div>
 
@@ -292,7 +404,8 @@ export default function AdminFinancePage() {
 
                   {payout.transfer_reference && (
                     <p className="afr-payout-note">
-                      Transfer reference: {payout.transfer_reference}
+                      Transfer reference:{" "}
+                      {payout.transfer_reference}
                     </p>
                   )}
 
@@ -303,31 +416,47 @@ export default function AdminFinancePage() {
                           className="afr-action approve"
                           disabled={busy}
                           onClick={() =>
-                            void runAction(payout, "approve_payout", {
-                              note: "Approved for manual bank transfer",
-                            })
+                            void runAction(
+                              payout,
+                              "approve_payout",
+                              {
+                                note:
+                                  "Approved for manual bank transfer",
+                              }
+                            )
                           }
                         >
-                          {busy ? "Please wait..." : "Approve"}
+                          {busy
+                            ? "Please wait..."
+                            : "Approve"}
                         </button>
 
                         <button
                           className="afr-action reject"
                           disabled={busy}
-                          onClick={() => void rejectPayout(payout)}
+                          onClick={() =>
+                            void rejectPayout(payout)
+                          }
                         >
                           Reject
                         </button>
                       </>
                     )}
 
-                    {["approved", "processing"].includes(payout.status) && (
+                    {[
+                      "approved",
+                      "processing",
+                    ].includes(payout.status) && (
                       <button
                         className="afr-action paid"
                         disabled={busy}
-                        onClick={() => void confirmPaid(payout)}
+                        onClick={() =>
+                          void confirmPaid(payout)
+                        }
                       >
-                        {busy ? "Please wait..." : "Confirm transfer paid"}
+                        {busy
+                          ? "Please wait..."
+                          : "Confirm transfer paid"}
                       </button>
                     )}
 

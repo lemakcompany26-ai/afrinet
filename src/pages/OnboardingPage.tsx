@@ -1,12 +1,17 @@
+
 import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
+
 import { useAuth } from "../context/AuthContext";
 import { saveOnboarding } from "../lib/onboarding";
 import { readableAuthError } from "../lib/authErrors";
+
 import type {
   OnboardingAnswers,
   PreRegistrationAnswers,
+  JoinReason,
+  UserRole,
 } from "../types/onboarding";
 
 type Question = {
@@ -33,13 +38,14 @@ const questions: Question[] = [
     placeholder: "Select your state",
     type: "select",
     options: [
-      "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa",
-      "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo",
-      "Ekiti", "Enugu", "FCT Abuja", "Gombe", "Imo", "Jigawa",
-      "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara",
-      "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun",
-      "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe",
-      "Zamfara",
+      "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi",
+      "Bayelsa", "Benue", "Borno", "Cross River", "Delta",
+      "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT Abuja",
+      "Gombe", "Imo", "Jigawa", "Kaduna", "Kano",
+      "Katsina", "Kebbi", "Kogi", "Kwara", "Lagos",
+      "Nasarawa", "Niger", "Ogun", "Ondo", "Osun",
+      "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba",
+      "Yobe", "Zamfara",
     ],
   },
   {
@@ -124,15 +130,119 @@ const emptyAnswers: OnboardingAnswers = {
   platform_expectations: "",
 };
 
+const validJoinReasons: JoinReason[] = [
+  "find_professional",
+  "buy_products",
+  "sell_products",
+  "offer_services",
+  "grow_business",
+];
+
+const validRoles: UserRole[] = [
+  "customer",
+  "professional",
+  "business_owner",
+  "reseller",
+  "wholesaler",
+  "multiple_roles",
+];
+
+function recoverPreRegistration(
+  metadata: Record<string, unknown>,
+  accountType?: string | null,
+  answers?: OnboardingAnswers
+): PreRegistrationAnswers {
+  const stored = metadata.pre_registration as
+    | Partial<PreRegistrationAnswers>
+    | undefined;
+
+  if (
+    stored &&
+    validJoinReasons.includes(stored.join_reason as JoinReason) &&
+    validRoles.includes(stored.user_role as UserRole)
+  ) {
+    return {
+      join_reason: stored.join_reason as JoinReason,
+      user_role: stored.user_role as UserRole,
+    };
+  }
+
+  let userRole: UserRole = "customer";
+
+  if (accountType === "professional") {
+    userRole = "professional";
+  } else if (accountType === "business") {
+    userRole = "business_owner";
+  } else if (accountType === "both") {
+    userRole = "multiple_roles";
+  } else if (answers) {
+    const businessStatus = answers.business_status.toLowerCase();
+    const products = answers.products_to_sell.trim().toLowerCase();
+    const skills = answers.skills_services.trim().toLowerCase();
+
+    if (
+      businessStatus.includes("own") ||
+      businessStatus.includes("manage") ||
+      (products && products !== "not applicable" && products !== "n/a")
+    ) {
+      userRole = "business_owner";
+    } else if (
+      skills &&
+      skills !== "not applicable" &&
+      skills !== "n/a"
+    ) {
+      userRole = "professional";
+    }
+  }
+
+  let joinReason: JoinReason = "find_professional";
+
+  if (userRole === "professional") {
+    joinReason = "offer_services";
+  } else if (
+    userRole === "business_owner" ||
+    userRole === "reseller" ||
+    userRole === "wholesaler"
+  ) {
+    joinReason = "sell_products";
+  } else if (userRole === "multiple_roles") {
+    joinReason = "grow_business";
+  }
+
+  return {
+    join_reason: joinReason,
+    user_role: userRole,
+  };
+}
+
+function getAccountType(role: UserRole) {
+  if (role === "professional") return "professional" as const;
+
+  if (
+    role === "business_owner" ||
+    role === "reseller" ||
+    role === "wholesaler"
+  ) {
+    return "business" as const;
+  }
+
+  if (role === "multiple_roles") return "both" as const;
+
+  return "customer" as const;
+}
+
 export default function OnboardingPage() {
-  const { user, updateProfile } = useAuth();
+  const { user, profile, updateProfile } = useAuth();
   const navigate = useNavigate();
 
   const [answers, setAnswers] = useState<OnboardingAnswers>(() => ({
     ...emptyAnswers,
     full_name:
-      user?.user_metadata?.full_name?.toString() ?? "",
+      user?.user_metadata?.full_name?.toString() ??
+      profile?.full_name ??
+      "",
   }));
+
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -182,46 +292,52 @@ export default function OnboardingPage() {
     setBusy(true);
 
     try {
-      const metadata = user.user_metadata ?? {};
-      const preRegistration = metadata.pre_registration as
-        | PreRegistrationAnswers
-        | undefined;
+      const metadata = (user.user_metadata ?? {}) as Record<
+        string,
+        unknown
+      >;
 
-      if (
-        !preRegistration?.join_reason ||
-        !preRegistration?.user_role
-      ) {
-        throw new Error(
-          "Your registration answers are missing. Please contact support."
-        );
-      }
+      // Recover old accounts that were created without the
+      // two pre-registration answers in their metadata.
+      const preRegistration = recoverPreRegistration(
+        metadata,
+        profile?.account_type,
+        answers
+      );
 
-      await saveOnboarding(user.id, preRegistration, answers);
-
-      const accountType =
-        preRegistration.user_role === "professional"
-          ? "professional"
-          : preRegistration.user_role === "business_owner" ||
-              preRegistration.user_role === "reseller" ||
-              preRegistration.user_role === "wholesaler"
-            ? "business"
-            : preRegistration.user_role === "multiple_roles"
-              ? "both"
-              : "customer";
+      // Save all ten answers and the recovered registration
+      // answers before marking the profile as complete.
+      await saveOnboarding(
+        user.id,
+        preRegistration,
+        answers
+      );
 
       await updateProfile({
         full_name: answers.full_name.trim(),
-        location: [answers.city.trim(), answers.state]
+        location: [
+          answers.city.trim(),
+          answers.state.trim(),
+        ]
           .filter(Boolean)
           .join(", "),
-        account_type: accountType,
+        account_type: getAccountType(
+          preRegistration.user_role
+        ),
         profile_completed: true,
       });
 
+      // OnboardingGuard checks the completed metadata.
       navigate("/account", { replace: true });
     } catch (err) {
+      console.error("AFRINET onboarding completion failed:", err);
+
       setError(
-        readableAuthError(err instanceof Error ? err.message : "")
+        readableAuthError(
+          err instanceof Error
+            ? err.message
+            : "We could not save your answers. Please try again."
+        )
       );
     } finally {
       setBusy(false);
@@ -251,14 +367,21 @@ export default function OnboardingPage() {
     <main className="auth-page onboarding-page">
       <section className="auth-card auth-card-wide onboarding-card">
         <div className="auth-brand-mark">A</div>
-        <span className="section-kicker">PERSONALISE YOUR AFRINET</span>
+
+        <span className="section-kicker">
+          PERSONALISE YOUR AFRINET
+        </span>
+
         <h1>Let's get to know you</h1>
+
         <p className="auth-description">
           Answer these ten questions so we can make AFRINET more useful to you.
         </p>
 
         <div className="onboarding-progress-label">
-          <span>QUESTION {step + 1} OF {questions.length}</span>
+          <span>
+            QUESTION {step + 1} OF {questions.length}
+          </span>
           <strong>{Math.round(progress)}%</strong>
         </div>
 
@@ -266,12 +389,16 @@ export default function OnboardingPage() {
           <div style={{ width: `${progress}%` }} />
         </div>
 
-        <form className="auth-form onboarding-form" onSubmit={handleSubmit}>
+        <form
+          className="auth-form onboarding-form"
+          onSubmit={handleSubmit}
+        >
           <span className="onboarding-step-number">
             {String(step + 1).padStart(2, "0")}
           </span>
 
           <h2>{question.title}</h2>
+
           <p className="onboarding-question-description">
             {question.description}
           </p>
@@ -279,10 +406,15 @@ export default function OnboardingPage() {
           {question.type === "select" ? (
             <select
               value={currentValue}
-              onChange={(event) => updateAnswer(event.target.value)}
+              onChange={(event) =>
+                updateAnswer(event.target.value)
+              }
               required
             >
-              <option value="">{question.placeholder}</option>
+              <option value="">
+                {question.placeholder}
+              </option>
+
               {question.options?.map((option) => (
                 <option value={option} key={option}>
                   {option}
@@ -292,7 +424,9 @@ export default function OnboardingPage() {
           ) : question.type === "textarea" ? (
             <textarea
               value={currentValue}
-              onChange={(event) => updateAnswer(event.target.value)}
+              onChange={(event) =>
+                updateAnswer(event.target.value)
+              }
               placeholder={question.placeholder}
               rows={5}
               required
@@ -300,13 +434,19 @@ export default function OnboardingPage() {
           ) : (
             <input
               value={currentValue}
-              onChange={(event) => updateAnswer(event.target.value)}
+              onChange={(event) =>
+                updateAnswer(event.target.value)
+              }
               placeholder={question.placeholder}
               required
             />
           )}
 
-          {error && <p className="auth-error" role="alert">{error}</p>}
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="onboarding-controls">
             <button
@@ -314,11 +454,14 @@ export default function OnboardingPage() {
               className="onboarding-back"
               onClick={() => {
                 setError("");
-                setStep((current) => Math.max(0, current - 1));
+                setStep((current) =>
+                  Math.max(0, current - 1)
+                );
               }}
               disabled={step === 0 || busy}
             >
-              <ArrowLeft size={16} /> Back
+              <ArrowLeft size={16} />
+              Back
             </button>
 
             {step < questions.length - 1 ? (
@@ -326,8 +469,10 @@ export default function OnboardingPage() {
                 type="button"
                 className="auth-submit onboarding-next"
                 onClick={nextStep}
+                disabled={busy}
               >
-                Continue <ArrowRight size={16} />
+                Continue
+                <ArrowRight size={16} />
               </button>
             ) : (
               <button
@@ -335,9 +480,12 @@ export default function OnboardingPage() {
                 className="auth-submit onboarding-next"
                 disabled={busy}
               >
-                {busy ? "Saving your answers..." : (
+                {busy ? (
+                  "Saving your answers..."
+                ) : (
                   <>
-                    <CheckCircle2 size={17} /> Continue to AFRINET
+                    <CheckCircle2 size={17} />
+                    Continue to AFRINET
                   </>
                 )}
               </button>

@@ -1,4 +1,6 @@
+
 import type { User, Session } from "@supabase/supabase-js";
+import type { PreRegistrationAnswers } from "./onboarding";
 
 export type AccountType =
   | "customer"
@@ -25,15 +27,24 @@ export interface AuthContextValue {
   session: Session | null;
   profile: AfrinetProfile | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
+
+  signIn: (
+    email: string,
+    password: string
+  ) => Promise<void>;
+
   signUp: (
     email: string,
     password: string,
     fullName: string,
-    username: string
+    username: string,
+    preRegistration: PreRegistrationAnswers
   ) => Promise<{ needsEmailConfirmation: boolean }>;
+
   signOut: () => Promise<void>;
+
   refreshProfile: () => Promise<void>;
+
   updateProfile: (
     updates: Partial<
       Pick<

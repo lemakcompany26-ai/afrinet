@@ -1,4 +1,3 @@
-
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Link,
@@ -42,8 +41,10 @@ import InboxPage from "./pages/InboxPage";
 import MessagePage from "./pages/MessagePage";
 import NotificationsPage from "./pages/NotificationsPage";
 
+import WalletDashboardPage from "./pages/WalletDashboardPage";
 import WalletFundingPage from "./pages/WalletFundingPage";
 import FreelancerPayoutPage from "./pages/FreelancerPayoutPage";
+
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminFinancePage from "./pages/AdminFinancePage";
 
@@ -51,11 +52,13 @@ type AdminStatus = "checking" | "allowed" | "denied" | "error";
 
 function OptionalMarketplaceShell() {
   const { user } = useAuth();
+
   return user ? <AppShell /> : <Outlet />;
 }
 
 function AdminGate({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
+
   const [status, setStatus] = useState<AdminStatus>("checking");
   const [message, setMessage] = useState("");
 
@@ -91,7 +94,9 @@ function AdminGate({ children }: { children: ReactNode }) {
 
         if (error) throw error;
 
-        if (active) setStatus(data ? "allowed" : "denied");
+        if (active) {
+          setStatus(data ? "allowed" : "denied");
+        }
       } catch (error) {
         if (active) {
           setMessage(
@@ -99,6 +104,7 @@ function AdminGate({ children }: { children: ReactNode }) {
               ? error.message
               : "Administrator verification failed."
           );
+
           setStatus("error");
         }
       }
@@ -129,8 +135,11 @@ function AdminGate({ children }: { children: ReactNode }) {
       <main className="auth-page">
         <section className="auth-card">
           <div className="auth-brand-mark">A</div>
+
           <h1>Administrator verification failed</h1>
+
           <p className="auth-description">{message}</p>
+
           <Link to="/account" className="button button-primary">
             Return to AFRINET
           </Link>
@@ -163,9 +172,13 @@ function NotFoundPage() {
   return (
     <main className="not-found-page">
       <div className="not-found-mark">404</div>
+
       <span className="section-kicker">PAGE NOT FOUND</span>
+
       <h1>This page isn't available.</h1>
+
       <p>The page may have moved, or the address may be incorrect.</p>
+
       <Link to="/" className="button button-primary">
         Return home
       </Link>
@@ -181,8 +194,15 @@ export default function App() {
       <Route path="/login" element={<SignInPage />} />
       <Route path="/register" element={<SignUpPage />} />
 
-      <Route path="/signin" element={<Navigate to="/login" replace />} />
-      <Route path="/signup" element={<Navigate to="/register" replace />} />
+      <Route
+        path="/signin"
+        element={<Navigate to="/login" replace />}
+      />
+
+      <Route
+        path="/signup"
+        element={<Navigate to="/register" replace />}
+      />
 
       {/* Public marketplaces */}
       <Route element={<OptionalMarketplaceShell />}>
@@ -204,6 +224,7 @@ export default function App() {
       {/* Authenticated routes */}
       <Route element={<AuthGuard />}>
         <Route path="/onboarding" element={<OnboardingPage />} />
+
         <Route
           path="/complete-profile"
           element={<CompleteProfilePage />}
@@ -212,6 +233,24 @@ export default function App() {
         <Route element={<OnboardingGuard />}>
           <Route element={<AppShell />}>
             <Route path="/account" element={<AccountPage />} />
+
+            {/* AFRINET fintech dashboard */}
+            <Route
+              path="/wallet"
+              element={<WalletDashboardPage />}
+            />
+
+            {/* Existing funding page */}
+            <Route
+              path="/wallet/fund"
+              element={<WalletFundingPage />}
+            />
+
+            {/* Existing professional and seller payout page */}
+            <Route
+              path="/freelancer/payout"
+              element={<FreelancerPayoutPage />}
+            />
 
             <Route path="/bookings" element={<BookingsPage />} />
 
@@ -231,9 +270,9 @@ export default function App() {
             />
 
             <Route path="/profile" element={<ProfilePage />} />
+
             <Route path="/inbox" element={<InboxPage />} />
 
-            {/* Individual live conversation */}
             <Route
               path="/messages/:id"
               element={<MessagePage />}
@@ -242,16 +281,6 @@ export default function App() {
             <Route
               path="/notifications"
               element={<NotificationsPage />}
-            />
-
-            <Route
-              path="/wallet/fund"
-              element={<WalletFundingPage />}
-            />
-
-            <Route
-              path="/freelancer/payout"
-              element={<FreelancerPayoutPage />}
             />
 
             <Route
@@ -269,7 +298,10 @@ export default function App() {
               element={<TradeOrderDetailsPage />}
             />
 
-            <Route path="/seller/store" element={<TradeStorePage />} />
+            <Route
+              path="/seller/store"
+              element={<TradeStorePage />}
+            />
 
             <Route
               path="/seller/products"

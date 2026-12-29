@@ -8,6 +8,12 @@ export type AccountType =
   | "business"
   | "both";
 
+export type AccountRole =
+  | "customer"
+  | "professional"
+  | "seller"
+  | "both";
+
 export interface AfrinetProfile {
   id: string;
   full_name: string | null;
@@ -17,6 +23,7 @@ export interface AfrinetProfile {
   phone: string | null;
   location: string | null;
   account_type: AccountType;
+  account_role: AccountRole;
   profile_completed: boolean;
   created_at: string;
   updated_at: string;
@@ -28,21 +35,18 @@ export interface AuthContextValue {
   profile: AfrinetProfile | null;
   loading: boolean;
 
-  signIn: (
-    email: string,
-    password: string
-  ) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
 
   signUp: (
     email: string,
     password: string,
     fullName: string,
     username: string,
-    preRegistration: PreRegistrationAnswers
+    preRegistration: PreRegistrationAnswers,
+    accountRole: AccountRole
   ) => Promise<{ needsEmailConfirmation: boolean }>;
 
   signOut: () => Promise<void>;
-
   refreshProfile: () => Promise<void>;
 
   updateProfile: (
@@ -56,6 +60,7 @@ export interface AuthContextValue {
         | "phone"
         | "location"
         | "account_type"
+        | "account_role"
         | "profile_completed"
       >
     >

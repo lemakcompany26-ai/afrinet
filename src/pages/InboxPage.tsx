@@ -1,29 +1,39 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import { getMyConversations, getPublicProfile, getMessages } from '../lib/social';
-import type { Conversation, UserProfile, ChatMessage } from '../types/social';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { MessageCircle } from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { getMyConversations, getMessages } from "../lib/social";
+import { OnlineAvatar } from "../components/OnlinePresenceProvider";
+import type { Conversation, ChatMessage } from "../types/social";
+
+type Person = {
+  id: string;
+  display_name: string;
+  username: string | null;
+  avatar_url: string | null;
+  account_role: string;
+};
 
 type InboxItem = {
   conversation: Conversation;
-  person: UserProfile | null;
+  person: Person | null;
   latest: ChatMessage | null;
 };
 
 export default function InboxPage() {
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
 
     async function load() {
       try {
-        if (!supabase) throw new Error('Supabase is not configured.');
+        if (!supabase) throw new Error("Supabase is not configured.");
+
         const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error('Please sign in.');
+        if (!user) throw new Error("Please sign in.");
 
         const conversations = await getMyConversations();
 
@@ -34,32 +44,47 @@ export default function InboxPage() {
                 ? conversation.participant_b
                 : conversation.participant_a;
 
-            const [person, messages] = await Promise.all([
-              getPublicProfile(otherId),
+            const [profileResult, messages] = await Promise.all([
+              supabase!
+                .from("public_profile_cards")
+                .select("id,display_name,username,avatar_url,account_role")
+                .eq("id", otherId)
+                .maybeSingle(),
               getMessages(conversation.id),
             ]);
 
+            if (profileResult.error) throw profileResult.error;
+
             return {
               conversation,
-              person,
+              person: profileResult.data as Person | null,
               latest: messages[messages.length - 1] || null,
             };
-          }),
+          })
         );
 
         if (active) setItems(results);
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : 'Unable to load inbox.');
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : "Unable to load inbox."
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
     }
 
     void load();
-    return () => { active = false; };
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  if (loading) return <div className="social-page">Loading your inbox...</div>;
+  if (loading) {
+    return <div className="social-page">Loading your inbox...</div>;
+  }
 
   return (
     <section className="social-page">
@@ -67,7 +92,7 @@ export default function InboxPage() {
         <div>
           <span className="social-eyebrow">AFRINET MESSAGES</span>
           <h1>Inbox</h1>
-          <p>Your conversations with customers, professionals and sellers.</p>
+          <p>Connect with customers, professionals and sellers.</p>
         </div>
         <MessageCircle size={30} />
       </div>
@@ -78,7 +103,13 @@ export default function InboxPage() {
         <div className="social-empty">
           <MessageCircle size={35} />
           <h3>No conversations yet</h3>
-          <p>When you contact someone on AFRINET, your conversation will appear here.</p>
+          <p>
+            When you contact someone on AFRINET, your conversation will appear
+            here.
+          </p>
+          <Link to="/naijafix" className="primary-action">
+            Find professionals
+          </Link>
         </div>
       ) : (
         <div className="social-inbox-list">
@@ -88,21 +119,22 @@ export default function InboxPage() {
               className="social-inbox-item"
               key={conversation.id}
             >
-              <div className="social-avatar">
-                {person?.avatar_url ? (
-                  <img src={person.avatar_url} alt="" />
-                ) : (
-                  (person?.display_name || 'A').charAt(0).toUpperCase()
-                )}
-              </div>
+              <OnlineAvatar
+                userId={person?.id}
+                avatarUrl={person?.avatar_url}
+                name={person?.display_name}
+                size={48}
+              />
+
               <div className="social-inbox-copy">
-                <strong>{person?.display_name || 'AFRINET user'}</strong>
-                <p>{latest?.body || 'Start your conversation'}</p>
+                <strong>{person?.display_name || "AFRINET user"}</strong>
+                <p>{latest?.body || "Start your conversation"}</p>
               </div>
+
               <span className="social-inbox-date">
                 {latest
                   ? new Date(latest.created_at).toLocaleDateString()
-                  : ''}
+                  : ""}
               </span>
             </Link>
           ))}

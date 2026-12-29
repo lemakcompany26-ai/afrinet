@@ -1,4 +1,5 @@
-import type { AfrinetProfile } from "../types/auth";
+
+import type { AfrinetProfile, AccountRole } from "../types/auth";
 import { requireSupabase } from "./supabase";
 
 type ProfileRow = {
@@ -7,23 +8,36 @@ type ProfileRow = {
   username?: string | null;
   avatar_url?: string | null;
   bio?: string | null;
+  phone?: string | null;
   location?: string | null;
   account_type?: AfrinetProfile["account_type"];
+  account_role?: AccountRole;
   onboarding_completed?: boolean;
   created_at?: string;
   updated_at?: string;
 };
 
 function mapProfile(row: ProfileRow): AfrinetProfile {
+  const legacyType = row.account_type ?? "customer";
+
   return {
     id: row.id,
     full_name: row.display_name ?? null,
     username: row.username ?? null,
     avatar_url: row.avatar_url ?? null,
     bio: row.bio ?? null,
-    phone: null,
+    phone: row.phone ?? null,
     location: row.location ?? null,
-    account_type: row.account_type ?? "customer",
+    account_type: legacyType,
+    account_role:
+      row.account_role ??
+      (legacyType === "professional"
+        ? "professional"
+        : legacyType === "business"
+          ? "seller"
+          : legacyType === "both"
+            ? "both"
+            : "customer"),
     profile_completed: row.onboarding_completed === true,
     created_at: row.created_at ?? "",
     updated_at: row.updated_at ?? "",
@@ -52,9 +66,7 @@ export async function saveUserProfile(
 ): Promise<AfrinetProfile> {
   const db = requireSupabase();
 
-  const payload: Record<string, unknown> = {
-    id: userId,
-  };
+  const payload: Record<string, unknown> = { id: userId };
 
   if (updates.full_name !== undefined) {
     payload.display_name = updates.full_name;
@@ -72,12 +84,20 @@ export async function saveUserProfile(
     payload.bio = updates.bio;
   }
 
+  if (updates.phone !== undefined) {
+    payload.phone = updates.phone;
+  }
+
   if (updates.location !== undefined) {
     payload.location = updates.location;
   }
 
   if (updates.account_type !== undefined) {
     payload.account_type = updates.account_type;
+  }
+
+  if (updates.account_role !== undefined) {
+    payload.account_role = updates.account_role;
   }
 
   if (updates.profile_completed !== undefined) {

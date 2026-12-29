@@ -167,27 +167,26 @@ export async function saveTradeStore(input: {
  * Retrieve all products belonging to the signed-in seller,
  * including pending and rejected listings.
  */
-export async function getMyTradeProducts(): Promise<TradeProduct[]> {
-  const db = requireSupabase();
 
-  const { data: auth, error: authError } =
-    await db.auth.getUser();
+const sellerIds = [
+  ...new Set((data ?? []).map((item: any) => item.seller_id)),
+];
 
-  if (authError) throw authError;
+const { data: profiles, error: profileError } = await db
+  .from("public_profile_cards")
+  .select("id,display_name,username,avatar_url,bio")
+  .in("id", sellerIds);
 
-  if (!auth.user) {
-    throw new Error("Please sign in first.");
-  }
+if (profileError) throw profileError;
 
-  const { data, error } = await db
-    .from("trade_products")
-    .select("*")
-    .eq("seller_id", auth.user.id)
-    .order("created_at", { ascending: false });
+const profileMap = new Map(
+  (profiles ?? []).map((profile: any) => [profile.id, profile])
+);
 
-  if (error) throw error;
-
-  return (data ?? []) as TradeProduct[];
+return (data ?? []).map((product: any) => ({
+  ...product,
+  seller_profile: profileMap.get(product.seller_id) ?? null,
+})) as TradeProduct[];
 }
 
 /**
@@ -441,4 +440,50 @@ export async function updateTradeOrderStatus(
   }
 
   return data as TradeOrder;
+}
+
+export async function getTradeSeller(
+  sellerId: string
+): Promise<TradeStore> {
+  const db = requireSupabase();
+
+  const { data: store, error: storeError } = await db
+    .from("trade_stores")
+    .select("*")
+    .eq("owner_id", sellerId)
+    .eq("is_active", true)
+    .eq("verification_status", "approved")
+    .single();
+
+  if (storeError) throw storeError;
+  if (!store) throw new Error("Seller storefront unavailable.");
+
+  const [profileResult, productsResult] = await Promise.all([
+    db
+      .from("public_profile_cards")
+      .select(
+        "display_name,username,avatar_url,location,availability_status"
+      )
+      .eq("id", sellerId)
+      .maybeSingle(),
+
+    db
+      .from("trade_products")
+      .select("*")
+      .eq("seller_id", sellerId)
+      .eq("store_id", store.id)
+      .eq("is_active", true)
+      .eq("verification_status", "approved")
+      .gt("stock_quantity", 0)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  if (profileResult.error) throw profileResult.error;
+  if (productsResult.error) throw productsResult.error;
+
+  return {
+    ...store,
+    seller_profile: profileResult.data ?? null,
+    products: productsResult.data ?? [],
+  } as TradeStore;
 }

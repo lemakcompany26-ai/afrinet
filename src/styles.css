@@ -3679,3 +3679,117 @@ h4 {
     padding: 14px;
   }
 }
+
+.ng-location-fields {
+  display: grid;
+  gap: 15px;
+  width: 100%;
+  padding: 18px;
+  border: 1px solid rgba(169,129,255,.2);
+  border-radius: 15px;
+  background: linear-gradient(145deg,#1b1428,#110c19);
+}
+
+.ng-location-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ng-location-heading svg {
+  color: #b7f36b;
+}
+
+.ng-location-heading div {
+  display: grid;
+  gap: 4px;
+}
+
+.ng-location-heading strong {
+  color: white;
+  font-size: 13px;
+}
+
+.ng-location-heading span,
+.ng-location-fields small {
+  color: #aaa0b8;
+  font-size: 10px;
+}
+
+.ng-location-fields label {
+  display: grid;
+  gap: 8px;
+  color: #eee7f6;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ng-location-fields select,
+.ng-location-fields input,
+.ng-location-fields textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  color: white;
+  border: 1px solid rgba(169,129,255,.25);
+  border-radius: 10px;
+  background-color: #241832;
+  font-size: 12px;
+  outline: none;
+}
+
+.ng-location-fields select:focus,
+.ng-location-fields input:focus,
+.ng-location-fields textarea:focus {
+  border-color: #b7f36b;
+  box-shadow: 0 0 0 3px rgba(183,243,107,.08);
+}
+
+.ng-location-fields select:disabled,
+.ng-location-fields input:disabled {
+  opacity: .45;
+}
+
+.ng-location-fields textarea {
+  resize: vertical;
+}
+
+.ng-gps-panel {
+  display: grid;
+  gap: 8px;
+}
+
+.ng-gps-button {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  color: #151b0e;
+  border: 0;
+  border-radius: 10px;
+  background: #b7f36b;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.profile-role-display {
+  display: grid;
+  gap: 6px;
+  padding: 13px;
+  border: 1px solid rgba(169,129,255,.2);
+  border-radius: 10px;
+  background: #1b1428;
+  color: white;
+}
+
+.profile-role-display span,
+.profile-role-display small {
+  color: #aaa0b8;
+  font-size: 10px;
+}
+
+.profile-role-display strong {
+  text-transform: capitalize;
+}

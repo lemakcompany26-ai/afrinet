@@ -125,39 +125,13 @@ export async function saveTradeStore(input: {
   store_name: string;
   description: string;
   location: string;
+  location_state: string;
+  location_lga: string;
+  location_area: string;
+  street_address: string;
+  gps_latitude: number | null;
+  gps_longitude: number | null;
 }): Promise<TradeStore> {
-  const db = requireSupabase();
-
-  const { data: auth, error: authError } =
-    await db.auth.getUser();
-
-  if (authError) throw authError;
-
-  if (!auth.user) {
-    throw new Error("Please sign in first.");
-  }
-
-  const { data, error } = await db
-    .from("trade_stores")
-    .upsert(
-      {
-        ...input,
-        owner_id: auth.user.id,
-      },
-      {
-        onConflict: "owner_id",
-      }
-    )
-    .select()
-    .single();
-
-  if (error) throw error;
-
-  if (!data) {
-    throw new Error("Could not save your store.");
-  }
-
-  return data as TradeStore;
 }
 
 /**

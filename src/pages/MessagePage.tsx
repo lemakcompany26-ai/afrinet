@@ -18,21 +18,13 @@ import {
   MicOff,
   VideoOff,
   X,
-  Check,
   Image as ImageIcon,
   LoaderCircle,
 } from "lucide-react";
-
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
-import {
-  getMessages,
-  markMessagesRead,
-} from "../lib/social";
-import type {
-  ChatMessage,
-  MessageType,
-} from "../types/social";
+import { getMessages, markMessagesRead } from "../lib/social";
+import type { ChatMessage, MessageType } from "../types/social";
 
 type PublicPerson = {
   id: string;
@@ -63,12 +55,6 @@ function formatTime(value: string) {
   });
 }
 
-function formatBytes(value?: number | null) {
-  if (!value) return "";
-  if (value < 1024 * 1024) return `${Math.round(value / 1024)} KB`;
-  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function getMessageType(file: File): MessageType | null {
   if (file.type.startsWith("image/")) return "image";
   if (file.type.startsWith("video/")) return "video";
@@ -88,6 +74,7 @@ export default function MessagePage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [typing, setTyping] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   const [callState, setCallState] = useState<CallState>("idle");
   const [callType, setCallType] = useState<"audio" | "video">("audio");
@@ -98,9 +85,8 @@ export default function MessagePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
-  const recordingRef = useRef(false);
-
   const channelRef = useRef<any>(null);
+
   const peerRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const remoteStreamRef = useRef<MediaStream | null>(null);
@@ -111,19 +97,17 @@ export default function MessagePage() {
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const otherUserIdRef = useRef<string | null>(null);
+  const callStateRef = useRef<CallState>("idle");
+  const handleSignalRef = useRef<(payload: SignalPayload) => Promise<void>>(
+    async () => undefined
+  );
 
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, []);
+  callStateRef.current = callState;
 
   const addMessage = useCallback((message: ChatMessage) => {
     setMessages((current) => {
-      if (current.some((item) => item.id === message.id)) {
-        return current;
-      }
-
+      if (current.some((item) => item.id === message.id)) return current;
       return [...current, message].sort(
         (a, b) =>
           new Date(a.created_at).getTime() -
@@ -138,13 +122,9 @@ export default function MessagePage() {
       if (!channel) return;
 
       try {
-        await channel.send({
-          type: "broadcast",
-          event,
-          payload,
-        });
+        await channel.send({ type: "broadcast", event, payload });
       } catch (err) {
-        console.error("Realtime broadcast failed:", err);
+        console.error("AFRINET realtime broadcast failed:", err);
       }
     },
     []
@@ -220,23 +200,16 @@ export default function MessagePage() {
       if (!stream) return;
 
       remoteStreamRef.current = stream;
-
-      if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = stream;
-      }
-
+      if (remoteVideoRef.current) remoteVideoRef.current.srcObject = stream;
       setCallState("connected");
     };
 
     peer.onconnectionstatechange = () => {
       if (
         peer.connectionState === "failed" ||
-        peer.connectionState === "closed" ||
-        peer.connectionState === "disconnected"
+        peer.connectionState === "closed"
       ) {
-        if (peer.connectionState !== "disconnected") {
-          void stopCall(false);
-        }
+        void stopCall(false);
       }
     };
 
@@ -244,27 +217,20 @@ export default function MessagePage() {
     return peer;
   }, [sendSignal, stopCall, user]);
 
-  const getLocalMedia = useCallback(
-    async (type: "audio" | "video") => {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        throw new Error("Your browser does not support audio/video calls.");
-      }
+  const getLocalMedia = useCallback(async (type: "audio" | "video") => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Your browser does not support audio/video calls.");
+    }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-        video: type === "video",
-      });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true,
+      video: type === "video",
+    });
 
-      localStreamRef.current = stream;
-
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = stream;
-      }
-
-      return stream;
-    },
-    []
-  );
+    localStreamRef.current = stream;
+    if (localVideoRef.current) localVideoRef.current.srcObject = stream;
+    return stream;
+  }, []);
 
   const startCall = useCallback(
     async (type: "audio" | "video") => {
@@ -278,9 +244,7 @@ export default function MessagePage() {
         const stream = await getLocalMedia(type);
         const peer = createPeer();
 
-        stream.getTracks().forEach((track) => {
-          peer.addTrack(track, stream);
-        });
+        stream.getTracks().forEach((track) => peer.addTrack(track, stream));
 
         const offer = await peer.createOffer();
         await peer.setLocalDescription(offer);
@@ -294,16 +258,14 @@ export default function MessagePage() {
         });
 
         callTimeoutRef.current = setTimeout(() => {
-          if (peer.connectionState !== "connected") {
-            void stopCall(true);
-          }
+          if (peer.connectionState !== "connected") void stopCall(true);
         }, 45000);
       } catch (err) {
         await stopCall(false);
         setError(
           err instanceof Error
             ? err.message
-            : "Could not start the call. Check your microphone and camera permissions."
+            : "Could not start the call. Check microphone and camera permissions."
         );
       }
     },
@@ -317,9 +279,7 @@ export default function MessagePage() {
       const stream = await getLocalMedia(callType);
       const peer = createPeer();
 
-      stream.getTracks().forEach((track) => {
-        peer.addTrack(track, stream);
-      });
+      stream.getTracks().forEach((track) => peer.addTrack(track, stream));
 
       await peer.setRemoteDescription(
         new RTCSessionDescription(pendingOfferRef.current)
@@ -344,9 +304,7 @@ export default function MessagePage() {
       pendingIceRef.current = [];
       setCallState("connected");
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Unable to accept this call."
-      );
+      setError(err instanceof Error ? err.message : "Unable to accept this call.");
       await stopCall(false);
     }
   }, [callType, createPeer, getLocalMedia, sendSignal, stopCall, user]);
@@ -356,7 +314,7 @@ export default function MessagePage() {
       if (!user || payload.to !== user.id) return;
 
       if (payload.type === "offer") {
-        if (callState !== "idle") return;
+        if (callStateRef.current !== "idle") return;
 
         otherUserIdRef.current = payload.from;
         pendingOfferRef.current = payload.sdp ?? null;
@@ -396,8 +354,10 @@ export default function MessagePage() {
         }
       }
     },
-    [callState, stopCall, user]
+    [stopCall, user]
   );
+
+  handleSignalRef.current = handleSignal;
 
   useEffect(() => {
     if (!supabase || !user || !id) return;
@@ -410,12 +370,11 @@ export default function MessagePage() {
       setError("");
 
       try {
-        const { data: conversation, error: conversationError } =
-          await supabase!
-            .from("conversations")
-            .select("*")
-            .eq("id", id)
-            .maybeSingle();
+        const { data: conversation, error: conversationError } = await supabase!
+          .from("conversations")
+          .select("*")
+          .eq("id", id)
+          .maybeSingle();
 
         if (conversationError) throw conversationError;
         if (!conversation) throw new Error("Conversation not found.");
@@ -445,16 +404,13 @@ export default function MessagePage() {
         ]);
 
         if (profileResult.error) throw profileResult.error;
-
         if (!active) return;
 
         setPerson(profileResult.data as PublicPerson | null);
         setMessages(messageResult);
-
         await markMessagesRead(id);
 
         const { data: sessionData } = await supabase!.auth.getSession();
-
         if (!sessionData.session || !active) return;
 
         supabase!.realtime.setAuth(sessionData.session.access_token);
@@ -475,41 +431,36 @@ export default function MessagePage() {
             (event) => {
               const incoming = event.new as ChatMessage;
               addMessage(incoming);
-
               if (incoming.sender_id !== user!.id) {
                 void markMessagesRead(id);
               }
             }
           )
           .on("broadcast", { event: "typing" }, ({ payload }) => {
-            if (payload?.sender_id === otherId) {
-              setTyping(Boolean(payload.typing));
+            if (payload?.sender_id !== otherId) return;
 
-              if (typingTimeoutRef.current) {
-                clearTimeout(typingTimeoutRef.current);
-              }
+            setTyping(Boolean(payload.typing));
+            if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
 
-              if (payload.typing) {
-                typingTimeoutRef.current = setTimeout(
-                  () => setTyping(false),
-                  3000
-                );
-              }
+            if (payload.typing) {
+              typingTimeoutRef.current = setTimeout(() => setTyping(false), 3000);
             }
           })
           .on("broadcast", { event: "signal" }, ({ payload }) => {
-            void handleSignal(payload as SignalPayload);
+            void handleSignalRef.current(payload as SignalPayload);
           })
           .subscribe((status) => {
+            if (status === "SUBSCRIBED") {
+              channelRef.current = channel;
+            }
+
             if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
               setError("Live connection interrupted. Refresh this conversation.");
             }
           });
       } catch (err) {
         if (active) {
-          setError(
-            err instanceof Error ? err.message : "Unable to open conversation."
-          );
+          setError(err instanceof Error ? err.message : "Unable to open conversation.");
         }
       } finally {
         if (active) setLoading(false);
@@ -520,60 +471,21 @@ export default function MessagePage() {
 
     return () => {
       active = false;
-
-      if (channel && supabase) {
-        void supabase.removeChannel(channel);
-      }
-
       channelRef.current = null;
 
-      if (typingTimeoutRef.current) {
-        clearTimeout(typingTimeoutRef.current);
-      }
+      if (channel && supabase) void supabase.removeChannel(channel);
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
 
       void stopCall(false);
     };
-  }, [id, user?.id, addMessage, handleSignal, stopCall]);
+  }, [id, user?.id, addMessage, stopCall]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
 
-  useEffect(() => {
-    if (!supabase || !id || !user) return;
-
-    let active = true;
-    let localChannel: ReturnType<typeof supabase.channel> | null = null;
-
-    async function subscribe() {
-      const { data } = await supabase!.auth.getSession();
-      if (!data.session || !active) return;
-
-      supabase!.realtime.setAuth(data.session.access_token);
-
-      localChannel = supabase!.channel(`conversation:${id}`, {
-        config: { private: true },
-      });
-
-      localChannel.subscribe((status) => {
-        if (status === "SUBSCRIBED" && active) {
-          channelRef.current = localChannel;
-        }
-      });
-    }
-
-    void subscribe();
-
-    return () => {
-      active = false;
-      if (localChannel) void supabase!.removeChannel(localChannel);
-      channelRef.current = null;
-    };
-  }, [id, user?.id]);
-
-  async function submitMessage(event: FormEvent) {
+  async function submitMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
     if (!supabase || !user || !id || !text.trim() || sending) return;
 
     const body = text.trim();
@@ -593,8 +505,8 @@ export default function MessagePage() {
         .single();
 
       if (insertError) throw insertError;
-
       addMessage(data as ChatMessage);
+
       await sendBroadcast("typing", {
         sender_id: user.id,
         typing: false,
@@ -609,7 +521,6 @@ export default function MessagePage() {
 
   function handleTyping(value: string) {
     setText(value);
-
     if (!user) return;
 
     void sendBroadcast("typing", {
@@ -622,7 +533,6 @@ export default function MessagePage() {
     if (!supabase || !user || !id) return;
 
     const type = forcedType ?? getMessageType(file);
-
     if (!type) {
       setError("Choose an image, video or audio file.");
       return;
@@ -636,10 +546,10 @@ export default function MessagePage() {
     setUploading(true);
     setError("");
 
-    try {
-      const extension = file.name.split(".").pop()?.toLowerCase() || "bin";
-      const path = `${user.id}/${id}/${crypto.randomUUID()}.${extension}`;
+    const extension = file.name.split(".").pop()?.toLowerCase() || "bin";
+    const path = `${user.id}/${id}/${crypto.randomUUID()}.${extension}`;
 
+    try {
       const { error: uploadError } = await supabase.storage
         .from(BUCKET)
         .upload(path, file, {
@@ -649,9 +559,7 @@ export default function MessagePage() {
 
       if (uploadError) throw uploadError;
 
-      const { data: urlData } = supabase.storage
-        .from(BUCKET)
-        .getPublicUrl(path);
+      const { data: urlData } = supabase.storage.from(BUCKET).getPublicUrl(path);
 
       const { data, error: messageError } = await supabase
         .from("messages")
@@ -669,36 +577,28 @@ export default function MessagePage() {
         .single();
 
       if (messageError) throw messageError;
-
       addMessage(data as ChatMessage);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "File could not be uploaded."
-      );
+      setError(err instanceof Error ? err.message : "File could not be uploaded.");
     } finally {
       setUploading(false);
     }
   }
 
-  async function handleFileChange(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (file) await uploadFile(file);
     event.target.value = "";
   }
 
   async function startVoiceNote() {
-    if (!navigator.mediaDevices?.getUserMedia) {
+    if (!navigator.mediaDevices?.getUserMedia || !user) {
       setError("Your browser does not support voice recording.");
       return;
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
-      });
-
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const preferredType = MediaRecorder.isTypeSupported("audio/webm")
         ? "audio/webm"
         : "";
@@ -710,16 +610,13 @@ export default function MessagePage() {
 
       recordingChunksRef.current = [];
       recorderRef.current = recorder;
-      recordingRef.current = true;
 
       recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          recordingChunksRef.current.push(event.data);
-        }
+        if (event.data.size > 0) recordingChunksRef.current.push(event.data);
       };
 
       recorder.onstop = async () => {
-        recordingRef.current = false;
+        setRecording(false);
         stream.getTracks().forEach((track) => track.stop());
 
         const blob = new Blob(recordingChunksRef.current, {
@@ -733,16 +630,14 @@ export default function MessagePage() {
             `voice-note-${Date.now()}.${extension}`,
             { type: blob.type }
           );
-
           await uploadFile(file, "voice");
         }
       };
 
       recorder.start();
+      setRecording(true);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Microphone permission was denied."
-      );
+      setError(err instanceof Error ? err.message : "Microphone permission was denied.");
     }
   }
 
@@ -757,10 +652,7 @@ export default function MessagePage() {
     const type = message.message_type || "text";
 
     return (
-      <div
-        key={message.id}
-        className={`chat-message-row ${mine ? "mine" : "theirs"}`}
-      >
+      <div key={message.id} className={`chat-message-row ${mine ? "mine" : "theirs"}`}>
         <div className="chat-bubble">
           {type === "image" && message.media_url && (
             <a href={message.media_url} target="_blank" rel="noreferrer">
@@ -774,21 +666,12 @@ export default function MessagePage() {
           )}
 
           {type === "video" && message.media_url && (
-            <video
-              className="chat-media"
-              src={message.media_url}
-              controls
-              playsInline
-            />
+            <video className="chat-media" src={message.media_url} controls playsInline />
           )}
 
           {(type === "audio" || type === "voice") && message.media_url && (
             <div className="chat-audio-message">
-              <audio
-                className="chat-audio-player"
-                src={message.media_url}
-                controls
-              />
+              <audio className="chat-audio-player" src={message.media_url} controls />
               <small>{message.media_name || "Voice message"}</small>
             </div>
           )}
@@ -805,11 +688,7 @@ export default function MessagePage() {
   }
 
   if (loading) {
-    return (
-      <main className="social-page">
-        <p>Opening your conversation...</p>
-      </main>
-    );
+    return <main className="social-page"><p>Opening your conversation...</p></main>;
   }
 
   if (error && !person) {
@@ -853,7 +732,6 @@ export default function MessagePage() {
             >
               <Phone size={17} />
             </button>
-
             <button
               className="chat-icon-button"
               title="Video call"
@@ -880,9 +758,7 @@ export default function MessagePage() {
 
           {typing && (
             <div className="chat-typing" aria-label="Typing">
-              <span />
-              <span />
-              <span />
+              <span /><span /><span />
             </div>
           )}
 
@@ -905,11 +781,7 @@ export default function MessagePage() {
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
           >
-            {uploading ? (
-              <LoaderCircle className="spin" size={18} />
-            ) : (
-              <Paperclip size={18} />
-            )}
+            {uploading ? <LoaderCircle className="spin" size={18} /> : <Paperclip size={18} />}
           </button>
 
           <textarea
@@ -923,12 +795,10 @@ export default function MessagePage() {
           <button
             type="button"
             className="chat-attachment-button"
-            title={recordingRef.current ? "Stop voice note" : "Record voice note"}
-            onClick={() =>
-              recordingRef.current ? stopVoiceNote() : void startVoiceNote()
-            }
+            title={recording ? "Stop voice note" : "Record voice note"}
+            onClick={() => recording ? stopVoiceNote() : void startVoiceNote()}
           >
-            {recordingRef.current ? <X size={18} /> : <Mic size={18} />}
+            {recording ? <X size={18} /> : <Mic size={18} />}
           </button>
 
           <button
@@ -950,11 +820,7 @@ export default function MessagePage() {
                 <h2>Incoming {callType} call</h2>
                 <p>{person?.display_name || "AFRINET member"} is calling you.</p>
                 <div className="call-controls">
-                  <button
-                    className="call-control accept-call"
-                    onClick={() => void acceptCall()}
-                    aria-label="Accept call"
-                  >
+                  <button className="call-control accept-call" onClick={() => void acceptCall()} aria-label="Accept call">
                     <Phone size={21} />
                   </button>
                   <button
@@ -977,28 +843,13 @@ export default function MessagePage() {
               </>
             ) : (
               <>
-                <h2>
-                  {callState === "calling"
-                    ? "Calling..."
-                    : "Call connected"}
-                </h2>
+                <h2>{callState === "calling" ? "Calling..." : "Call connected"}</h2>
                 <p>{person?.display_name || "AFRINET member"}</p>
 
                 {callType === "video" && (
                   <div className="call-video-grid">
-                    <video
-                      ref={remoteVideoRef}
-                      className="call-video"
-                      autoPlay
-                      playsInline
-                    />
-                    <video
-                      ref={localVideoRef}
-                      className="call-video call-local-video"
-                      autoPlay
-                      muted
-                      playsInline
-                    />
+                    <video ref={remoteVideoRef} className="call-video" autoPlay playsInline />
+                    <video ref={localVideoRef} className="call-video call-local-video" autoPlay muted playsInline />
                   </div>
                 )}
 
@@ -1014,7 +865,7 @@ export default function MessagePage() {
                     onClick={() => {
                       const tracks = localStreamRef.current?.getAudioTracks() || [];
                       const next = !callMuted;
-                      tracks.forEach((track) => (track.enabled = !next));
+                      tracks.forEach((track) => { track.enabled = !next; });
                       setCallMuted(next);
                     }}
                     aria-label="Toggle microphone"
@@ -1028,7 +879,7 @@ export default function MessagePage() {
                       onClick={() => {
                         const tracks = localStreamRef.current?.getVideoTracks() || [];
                         const next = !cameraOff;
-                        tracks.forEach((track) => (track.enabled = !next));
+                        tracks.forEach((track) => { track.enabled = !next; });
                         setCameraOff(next);
                       }}
                       aria-label="Toggle camera"
@@ -1037,11 +888,7 @@ export default function MessagePage() {
                     </button>
                   )}
 
-                  <button
-                    className="call-control end-call"
-                    onClick={() => void stopCall(true)}
-                    aria-label="End call"
-                  >
+                  <button className="call-control end-call" onClick={() => void stopCall(true)} aria-label="End call">
                     <PhoneOff size={20} />
                   </button>
                 </div>

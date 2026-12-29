@@ -1,3 +1,4 @@
+
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Home,
@@ -8,19 +9,24 @@ import {
   LogOut,
   Menu,
   X,
+  MessageCircle,
+  Bell,
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { OnlinePresenceProvider } from "./OnlinePresenceProvider";
 
 const navigation = [
   { to: "/account", label: "Overview", icon: Home },
   { to: "/naijafix", label: "NaijaFix", icon: Wrench },
   { to: "/naijatrade", label: "NaijaTrade", icon: ShoppingBag },
   { to: "/bookings", label: "My bookings", icon: CalendarDays },
+  { to: "/inbox", label: "Messages", icon: MessageCircle },
+  { to: "/notifications", label: "Notifications", icon: Bell },
   { to: "/profile", label: "My profile", icon: UserRound },
 ];
 
-export default function AppShell() {
+function ShellContent() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -67,8 +73,13 @@ export default function AppShell() {
         <div className="sidebar-bottom">
           <div className="sidebar-user">
             <div className="sidebar-avatar">
-              {(profile?.full_name || "A").slice(0, 1).toUpperCase()}
+              {profile?.avatar_url ? (
+                <img src={profile.avatar_url} alt="" />
+              ) : (
+                (profile?.full_name || "A").slice(0, 1).toUpperCase()
+              )}
             </div>
+
             <div>
               <strong>{profile?.full_name || "AFRINET member"}</strong>
               <span>@{profile?.username || "member"}</span>
@@ -103,10 +114,24 @@ export default function AppShell() {
           >
             {menuOpen ? <X size={21} /> : <Menu size={21} />}
           </button>
+
           <span className="mobile-brand">AFRINET</span>
-          <Link to="/profile" className="topbar-profile">
-            <UserRound size={18} />
-          </Link>
+
+          <div className="topbar-actions">
+            <Link to="/inbox" className="topbar-profile" aria-label="Messages">
+              <MessageCircle size={18} />
+            </Link>
+            <Link
+              to="/notifications"
+              className="topbar-profile"
+              aria-label="Notifications"
+            >
+              <Bell size={18} />
+            </Link>
+            <Link to="/profile" className="topbar-profile" aria-label="Profile">
+              <UserRound size={18} />
+            </Link>
+          </div>
         </header>
 
         <div className="app-content">
@@ -114,7 +139,7 @@ export default function AppShell() {
         </div>
 
         <nav className="mobile-bottom-nav">
-          {navigation.slice(0, 4).map(({ to, label, icon: Icon }) => (
+          {navigation.slice(0, 5).map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -130,5 +155,13 @@ export default function AppShell() {
         </nav>
       </div>
     </div>
+  );
+}
+
+export default function AppShell() {
+  return (
+    <OnlinePresenceProvider>
+      <ShellContent />
+    </OnlinePresenceProvider>
   );
 }

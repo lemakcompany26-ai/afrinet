@@ -1,4 +1,3 @@
-
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   Home,
@@ -11,6 +10,7 @@ import {
   X,
   MessageCircle,
   Bell,
+  Wallet,
 } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -18,6 +18,7 @@ import { OnlinePresenceProvider } from "./OnlinePresenceProvider";
 
 const navigation = [
   { to: "/account", label: "Overview", icon: Home },
+  { to: "/wallet", label: "My wallet", icon: Wallet },
   { to: "/naijafix", label: "NaijaFix", icon: Wrench },
   { to: "/naijatrade", label: "NaijaTrade", icon: ShoppingBag },
   { to: "/bookings", label: "My bookings", icon: CalendarDays },
@@ -29,11 +30,13 @@ const navigation = [
 function ShellContent() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function handleSignOut() {
     setBusy(true);
+
     try {
       await signOut();
       navigate("/login", { replace: true });
@@ -47,7 +50,11 @@ function ShellContent() {
   return (
     <div className="app-shell">
       <aside className={`app-sidebar ${menuOpen ? "open" : ""}`}>
-        <Link to="/" className="app-logo" onClick={() => setMenuOpen(false)}>
+        <Link
+          to="/"
+          className="app-logo"
+          onClick={() => setMenuOpen(false)}
+        >
           <span>A</span> AFRINET
         </Link>
 
@@ -58,7 +65,7 @@ function ShellContent() {
             <NavLink
               key={to}
               to={to}
-              end={to === "/account"}
+              end={to === "/account" || to === "/wallet"}
               onClick={() => setMenuOpen(false)}
               className={({ isActive }) =>
                 `sidebar-link ${isActive ? "active" : ""}`
@@ -76,12 +83,17 @@ function ShellContent() {
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="" />
               ) : (
-                (profile?.full_name || "A").slice(0, 1).toUpperCase()
+                (profile?.full_name || "A")
+                  .slice(0, 1)
+                  .toUpperCase()
               )}
             </div>
 
             <div>
-              <strong>{profile?.full_name || "AFRINET member"}</strong>
+              <strong>
+                {profile?.full_name || "AFRINET member"}
+              </strong>
+
               <span>@{profile?.username || "member"}</span>
             </div>
           </div>
@@ -118,9 +130,14 @@ function ShellContent() {
           <span className="mobile-brand">AFRINET</span>
 
           <div className="topbar-actions">
-            <Link to="/inbox" className="topbar-profile" aria-label="Messages">
+            <Link
+              to="/inbox"
+              className="topbar-profile"
+              aria-label="Messages"
+            >
               <MessageCircle size={18} />
             </Link>
+
             <Link
               to="/notifications"
               className="topbar-profile"
@@ -128,7 +145,12 @@ function ShellContent() {
             >
               <Bell size={18} />
             </Link>
-            <Link to="/profile" className="topbar-profile" aria-label="Profile">
+
+            <Link
+              to="/profile"
+              className="topbar-profile"
+              aria-label="Profile"
+            >
               <UserRound size={18} />
             </Link>
           </div>
@@ -143,7 +165,7 @@ function ShellContent() {
             <NavLink
               key={to}
               to={to}
-              end={to === "/account"}
+              end={to === "/account" || to === "/wallet"}
               className={({ isActive }) =>
                 `mobile-nav-item ${isActive ? "active" : ""}`
               }

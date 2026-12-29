@@ -17,6 +17,12 @@ export interface UserProfile {
   onboarding_completed: boolean;
   created_at: string;
   updated_at: string;
+  location_state?: string | null;
+location_lga?: string | null;
+location_area?: string | null;
+street_address?: string | null;
+gps_latitude?: number | null;
+gps_longitude?: number | null;
 }
 
 export interface Conversation {

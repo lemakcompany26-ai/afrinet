@@ -1,8 +1,13 @@
 
 export type TradeCondition = "new" | "used" | "refurbished";
+
 export type TradeOrderStatus =
-  | "pending" | "confirmed" | "processing"
-  | "shipped" | "delivered" | "cancelled";
+  | "pending"
+  | "confirmed"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
 
 export interface TradeStore {
   id: string;
@@ -10,6 +15,11 @@ export interface TradeStore {
   store_name: string;
   description: string;
   location: string;
+  location_state?: string | null;
+  location_lga?: string | null;
+  location_area?: string | null;
+  street_address?: string | null;
+  location_sharing_enabled?: boolean;
   logo_url: string | null;
   phone?: string | null;
   gps_latitude?: number | null;
@@ -24,10 +34,6 @@ export interface TradeStore {
     bio?: string | null;
     location?: string | null;
     availability_status?: string | null;
-    location_state?: string | null;
-location_lga?: string | null;
-location_area?: string | null;
-street_address?: string | null;
   } | null;
   products?: TradeProduct[];
 }
@@ -48,12 +54,22 @@ export interface TradeProduct {
   condition: TradeCondition;
   is_active: boolean;
   created_at: string;
+  location_state?: string | null;
+  location_lga?: string | null;
+  location_area?: string | null;
+  street_address?: string | null;
   gps_latitude?: number | null;
   gps_longitude?: number | null;
+  distance_km?: number | null;
   verification_status?: string;
   trade_stores?: {
     store_name: string;
     location: string;
+    location_state?: string | null;
+    location_lga?: string | null;
+    location_area?: string | null;
+    street_address?: string | null;
+    location_sharing_enabled?: boolean;
     logo_url?: string | null;
     gps_latitude?: number | null;
     gps_longitude?: number | null;

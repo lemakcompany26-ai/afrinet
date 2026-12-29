@@ -17,7 +17,6 @@ import {
   Store,
   Users,
   X,
-  Eye,
   Image as ImageIcon,
 } from "lucide-react";
 import { requireSupabase } from "../lib/supabase";
@@ -65,29 +64,25 @@ const tables: Partial<Record<Section, string>> = {
 const readableDate = (value: unknown) => {
   if (!value) return "—";
   const date = new Date(String(value));
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleString("en-NG");
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-NG");
 };
 
 const naira = (value: unknown) => {
   const amount = Number(value);
-  return Number.isFinite(amount)
-    ? `₦${amount.toLocaleString("en-NG")}`
-    : "—";
+  return Number.isFinite(amount) ? `₦${amount.toLocaleString("en-NG")}` : "—";
 };
 
-const text = (value: unknown) =>
-  value === null || value === undefined || value === ""
-    ? "—"
-    : String(value);
+const display = (value: unknown) =>
+  value === null || value === undefined || value === "" ? "—" : String(value);
 
 function ListingImages({ row }: { row: Row }) {
   const urls = [
     row.image_url,
     ...(Array.isArray(row.image_urls) ? row.image_urls : []),
     ...(Array.isArray(row.work_sample_urls) ? row.work_sample_urls : []),
-  ].filter((url): url is string => typeof url === "string" && url.startsWith("http"));
+  ].filter(
+    (url): url is string => typeof url === "string" && url.startsWith("http")
+  );
 
   const unique = [...new Set(urls)].slice(0, 5);
 
@@ -103,13 +98,7 @@ function ListingImages({ row }: { row: Row }) {
   return (
     <div className="afr-admin-images">
       {unique.map((url) => (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
-          key={url}
-          title="Open listing image"
-        >
+        <a href={url} target="_blank" rel="noreferrer" key={url}>
           <img src={url} alt="Listing submission" loading="lazy" />
         </a>
       ))}
@@ -141,30 +130,22 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
 
     const results = await Promise.all(
       names.map(async (name) => {
-        const { count, error } = await db
+        const { count, error: queryError } = await db
           .from(name)
           .select("*", { count: "exact", head: true });
-
-        if (error) throw error;
+        if (queryError) throw queryError;
         return [name, count ?? 0] as const;
       })
     );
 
-    const pendingTables = [
-      ["fix_services", "fix_services"],
-      ["trade_stores", "trade_stores"],
-      ["trade_products", "trade_products"],
-    ] as const;
-
     const pending = await Promise.all(
-      pendingTables.map(async ([key, table]) => {
-        const { count, error } = await db
+      ["fix_services", "trade_stores", "trade_products"].map(async (table) => {
+        const { count, error: queryError } = await db
           .from(table)
           .select("*", { count: "exact", head: true })
           .eq("verification_status", "pending");
-
-        if (error) throw error;
-        return [`pending_${key}`, count ?? 0] as const;
+        if (queryError) throw queryError;
+        return [`pending_${table}`, count ?? 0] as const;
       })
     );
 
@@ -195,13 +176,18 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
         if (stores.error) throw stores.error;
         if (products.error) throw products.error;
 
-        setRows([
-          ...(fix.data ?? []).map((r: Row) => ({ ...r, _kind: "NaijaFix service" })),
-          ...(stores.data ?? []).map((r: Row) => ({ ...r, _kind: "NaijaTrade store" })),
-          ...(products.data ?? []).map((r: Row) => ({ ...r, _kind: "NaijaTrade product" })),
-        ].sort((a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-        ));
+        const combinedRows: Row[] = [
+          ...(fix.data ?? []).map((row: Row) => ({ ...row, _kind: "NaijaFix service" })),
+          ...(stores.data ?? []).map((row: Row) => ({ ...row, _kind: "NaijaTrade store" })),
+          ...(products.data ?? []).map((row: Row) => ({ ...row, _kind: "NaijaTrade product" })),
+        ];
+
+        combinedRows.sort(
+          (a, b) =>
+            new Date(String(b.created_at ?? 0)).getTime() -
+            new Date(String(a.created_at ?? 0)).getTime()
+        );
+        setRows(combinedRows);
         return;
       }
 
@@ -211,14 +197,14 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
         return;
       }
 
-      const { data, error } = await db
+      const { data, error: queryError } = await db
         .from(table)
         .select("*")
         .order("created_at", { ascending: false })
         .limit(200);
 
-      if (error) throw error;
-      setRows(data ?? []);
+      if (queryError) throw queryError;
+      setRows((data ?? []) as Row[]);
     } catch (err) {
       setRows([]);
       setError(err instanceof Error ? err.message : "Could not load admin records.");
@@ -234,7 +220,6 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
   const filteredRows = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return rows;
-
     return rows.filter((row) =>
       Object.values(row).some((value) =>
         String(value ?? "").toLowerCase().includes(term)
@@ -249,7 +234,6 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
   ) {
     const isStore = table === "trade_stores";
     const isFix = table === "fix_services";
-
     let reviewNote = "";
 
     if (decision === "rejected") {
@@ -270,7 +254,6 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
       const db = requireSupabase();
       const now = new Date().toISOString();
 
-      // Products can only be published after their store is approved and active.
       if (table === "trade_products" && decision === "approved") {
         const { data: store, error: storeError } = await db
           .from("trade_stores")
@@ -279,7 +262,6 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
           .single();
 
         if (storeError) throw storeError;
-
         if (!store || store.is_active !== true || store.verification_status !== "approved") {
           throw new Error("Approve and activate this seller's store before approving its products.");
         }
@@ -293,7 +275,6 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
           .limit(1);
 
         if (sellerError) throw sellerError;
-
         if (!sellerVerification?.length) {
           throw new Error("The seller must first have an approved seller/business verification.");
         }
@@ -306,19 +287,18 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
         updated_at: now,
       };
 
-      // Only these two listing tables have published_at.
       if (!isStore) {
         update.published_at = decision === "approved" ? now : null;
       }
 
-      const { data, error } = await db
+      const { data, error: updateError } = await db
         .from(table)
         .update(update)
         .eq("id", row.id)
         .select("id,verification_status,is_active")
         .single();
 
-      if (error) throw error;
+      if (updateError) throw updateError;
       if (!data) throw new Error("No listing was updated. Check admin permissions.");
 
       const label = isFix
@@ -327,10 +307,11 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
           ? "NaijaTrade store"
           : "NaijaTrade product";
 
+      const noteText = reviewNote ? ` Review note: ${reviewNote}` : "";
       setNotice(
         decision === "approved"
-          ? `${label} approved and published. It is now eligible to appear in its marketplace.`
-          : `${label} rejected and kept hidden from the public marketplace.`
+          ? `${label} approved and published.${noteText}`
+          : `${label} rejected and kept hidden. Reason: ${reviewNote}`
       );
 
       await loadRows();
@@ -341,28 +322,16 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
     }
   }
 
-  const title =
-    navigation.find((item) => item.id === section)?.label ?? "Overview";
+  const title = navigation.find((item) => item.id === section)?.label ?? "Overview";
 
   function renderListingCard(row: Row, kind: Section) {
     const table =
-      kind === "fix"
-        ? "fix_services"
-        : kind === "stores"
-          ? "trade_stores"
-          : "trade_products";
+      kind === "fix" ? "fix_services" :
+      kind === "stores" ? "trade_stores" : "trade_products";
 
-    const name =
-      row.title ??
-      row.store_name ??
-      "Untitled listing";
-
-    const owner =
-      row.provider_id ??
-      row.owner_id ??
-      row.seller_id;
-
-    const status = text(row.verification_status).toLowerCase();
+    const name = row.title ?? row.store_name ?? "Untitled listing";
+    const owner = row.provider_id ?? row.owner_id ?? row.seller_id;
+    const status = display(row.verification_status).toLowerCase();
     const pending = status === "pending";
     const active = row.is_active === true;
 
@@ -371,11 +340,11 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
         <div className="record-main">
           <div>
             <span className="eyebrow">{row._kind ?? title}</span>
-            <strong>{text(name)}</strong>
+            <strong>{display(name)}</strong>
             <p className="muted">
-              {text(row.category)} {row.location ? `· ${row.location}` : ""}
+              {display(row.category)} {row.location ? `· ${row.location}` : ""}
             </p>
-            <small>Owner ID: {text(owner)}</small>
+            <small>Owner ID: {display(owner)}</small>
             <small>Submitted: {readableDate(row.created_at)}</small>
             {row.price !== undefined && (
               <p className="afr-admin-price">
@@ -384,13 +353,12 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
               </p>
             )}
             {row.stock_quantity !== undefined && (
-              <p className="muted">Stock: {text(row.stock_quantity)}</p>
+              <p className="muted">Stock: {display(row.stock_quantity)}</p>
             )}
             {row.description && (
-              <p className="muted afr-admin-description">{text(row.description)}</p>
+              <p className="muted afr-admin-description">{display(row.description)}</p>
             )}
           </div>
-
           <span className={`status ${status === "approved" && active ? "good" : status === "rejected" ? "bad" : "pending"}`}>
             {status === "approved" && active ? "Published" : status}
           </span>
@@ -408,14 +376,12 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
               <Check size={14} />
               {busyId === String(row.id) ? "Please wait..." : "Approve & publish"}
             </button>
-
             <button
               className="small-button danger"
               disabled={busyId === String(row.id)}
               onClick={() => void moderateListing(table, row, "rejected")}
             >
-              <X size={14} />
-              Reject
+              <X size={14} /> Reject
             </button>
           </div>
         ) : (
@@ -434,33 +400,26 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
   }
 
   function renderListings() {
-    const kind: Section =
-      section === "all"
-        ? "all"
-        : section;
-
     return (
       <div className="record-list">
         {filteredRows.map((row) => {
-          const resolvedKind: Section =
-            kind === "all"
+          const kind: Section =
+            section === "all"
               ? row._kind === "NaijaFix service"
                 ? "fix"
                 : row._kind === "NaijaTrade store"
                   ? "stores"
                   : "products"
-              : kind;
-
-          return renderListingCard(row, resolvedKind);
+              : section;
+          return renderListingCard(row, kind);
         })}
+        {!filteredRows.length && <div className="empty-state">No listings found.</div>}
       </div>
     );
   }
 
   function renderGenericRows() {
-    if (!filteredRows.length) {
-      return <div className="empty-state">No records found.</div>;
-    }
+    if (!filteredRows.length) return <div className="empty-state">No records found.</div>;
 
     const keys =
       section === "users"
@@ -472,19 +431,14 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
     return (
       <div className="table-wrap">
         <table>
-          <thead>
-            <tr>{keys.map((key) => <th key={key}>{key.replaceAll("_", " ")}</th>)}</tr>
-          </thead>
+          <thead><tr>{keys.map((key) => <th key={key}>{key.replaceAll("_", " ")}</th>)}</tr></thead>
           <tbody>
             {filteredRows.map((row, index) => (
               <tr key={row.id ?? index}>
                 {keys.map((key) => (
                   <td key={key}>
-                    {key === "created_at"
-                      ? readableDate(row[key])
-                      : key === "total_amount"
-                        ? naira(row[key])
-                        : text(row[key])}
+                    {key === "created_at" ? readableDate(row[key]) :
+                     key === "total_amount" ? naira(row[key]) : display(row[key])}
                   </td>
                 ))}
               </tr>
@@ -500,10 +454,7 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <span className="brand-mark">A</span>
-          <div>
-            <strong>AFRINET</strong>
-            <small>ADMINISTRATION</small>
-          </div>
+          <div><strong>AFRINET</strong><small>ADMINISTRATION</small></div>
         </div>
 
         <nav>
@@ -520,15 +471,9 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
             >
               <Icon size={17} />
               <span>{label}</span>
-              {id === "fix" && counts.pending_fix_services > 0 && (
-                <span className="afr-admin-count">{counts.pending_fix_services}</span>
-              )}
-              {id === "stores" && counts.pending_trade_stores > 0 && (
-                <span className="afr-admin-count">{counts.pending_trade_stores}</span>
-              )}
-              {id === "products" && counts.pending_trade_products > 0 && (
-                <span className="afr-admin-count">{counts.pending_trade_products}</span>
-              )}
+              {id === "fix" && counts.pending_fix_services > 0 && <span className="afr-admin-count">{counts.pending_fix_services}</span>}
+              {id === "stores" && counts.pending_trade_stores > 0 && <span className="afr-admin-count">{counts.pending_trade_stores}</span>}
+              {id === "products" && counts.pending_trade_products > 0 && <span className="afr-admin-count">{counts.pending_trade_products}</span>}
               <ChevronRight size={13} className="nav-chevron" />
             </button>
           ))}
@@ -537,10 +482,7 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
         <div className="sidebar-bottom">
           <div className="admin-user">
             <span className="avatar">{email.charAt(0).toUpperCase()}</span>
-            <div>
-              <strong>Administrator</strong>
-              <small>{email}</small>
-            </div>
+            <div><strong>Administrator</strong><small>{email}</small></div>
           </div>
           <button className="nav-item signout" onClick={onSignOut}>
             <LogOut size={16} /> Sign out
@@ -550,31 +492,15 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
 
       <main className="admin-main">
         <header className="topbar">
-          <div>
-            <p className="eyebrow">AFRINET / ADMIN CONSOLE</p>
-            <h1>{title}</h1>
-          </div>
+          <div><p className="eyebrow">AFRINET / ADMIN CONSOLE</p><h1>{title}</h1></div>
           <div className="topbar-right">
             <span className="secure-label"><ShieldCheck size={15} /> Protected admin session</span>
-            <button className="icon-button" title="Refresh" onClick={() => setRefreshKey((v) => v + 1)}>
-              <RefreshCw size={17} />
-            </button>
+            <button className="icon-button" title="Refresh" onClick={() => setRefreshKey((v) => v + 1)}><RefreshCw size={17} /></button>
           </div>
         </header>
 
-        {error && (
-          <div className="alert error-alert">
-            <AlertTriangle size={16} /> {error}
-            <button onClick={() => setError("")}><X size={14} /></button>
-          </div>
-        )}
-
-        {notice && (
-          <div className="alert success-alert">
-            <Check size={16} /> {notice}
-            <button onClick={() => setNotice("")}><X size={14} /></button>
-          </div>
-        )}
+        {error && <div className="alert error-alert"><AlertTriangle size={16} /> {error}<button onClick={() => setError("")}><X size={14} /></button></div>}
+        {notice && <div className="alert success-alert"><Check size={16} /> {notice}<button onClick={() => setNotice("")}><X size={14} /></button></div>}
 
         {section === "overview" ? (
           <>
@@ -584,9 +510,7 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
                 <h2>Welcome to AFRINET Admin</h2>
                 <p className="muted">Review listings before they become visible to customers.</p>
               </div>
-              <button className="secondary-button" onClick={() => setRefreshKey((v) => v + 1)}>
-                <RefreshCw size={15} /> Refresh
-              </button>
+              <button className="secondary-button" onClick={() => setRefreshKey((v) => v + 1)}><RefreshCw size={15} /> Refresh</button>
             </div>
 
             <div className="stats-grid">
@@ -604,16 +528,11 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
                   className="stat-card"
                   key={label}
                   onClick={() => {
-                    const target =
-                      label === "Pending Fix reviews" || label === "NaijaFix services"
-                        ? "fix"
-                        : label === "Trade stores" || label === "Pending store reviews"
-                          ? "stores"
-                          : label === "Trade products" || label === "Pending product reviews"
-                            ? "products"
-                            : label === "Trade orders"
-                              ? "orders"
-                              : "users";
+                    const target: Section =
+                      label === "Pending Fix reviews" || label === "NaijaFix services" ? "fix" :
+                      label === "Trade stores" || label === "Pending store reviews" ? "stores" :
+                      label === "Trade products" || label === "Pending product reviews" ? "products" :
+                      label === "Trade orders" ? "orders" : "users";
                     setSection(target);
                   }}
                 >
@@ -628,76 +547,43 @@ export default function AdminDashboard({ email, onSignOut }: Props) {
               <ShieldCheck size={22} />
               <div>
                 <strong>Listings are not public until approved</strong>
-                <p className="muted">
-                  Approving a NaijaFix service publishes it in NaijaFix.
-                  Approve a NaijaTrade store before approving its products.
-                  Rejected or inactive listings remain hidden.
-                </p>
+                <p className="muted">Approve a NaijaFix service or NaijaTrade store/product to make it eligible for public display. Product approval also requires an approved active store and seller verification.</p>
               </div>
             </section>
           </>
         ) : (
-          <section className="panel records-panel">
-            <div className="records-toolbar">
-              <div>
-                <h2>{title}</h2>
-                <p className="muted">{filteredRows.length} records loaded</p>
-              </div>
-              <div className="toolbar-actions">
+          <section className="panel">
+            <div className="section-heading">
+              <div><p className="eyebrow">ADMIN RECORDS</p><h2>{title}</h2></div>
+              <div className="admin-toolbar">
                 <div className="search-box">
                   <Search size={15} />
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search listings..."
-                  />
+                  <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search records..." />
                 </div>
-                <button className="secondary-button" onClick={() => setRefreshKey((v) => v + 1)}>
-                  <RefreshCw size={14} /> Refresh
-                </button>
+                <button className="secondary-button" onClick={() => setRefreshKey((v) => v + 1)}><RefreshCw size={14} /> Refresh</button>
               </div>
             </div>
 
-            {loading ? (
-              <div className="empty-state">Loading records...</div>
-            ) : ["fix", "stores", "products", "all"].includes(section) ? (
-              renderListings()
-            ) : (
-              renderGenericRows()
-            )}
+            {loading ? <div className="empty-state">Loading records...</div> :
+              ["fix", "stores", "products", "all"].includes(section) ? renderListings() :
+              renderGenericRows()}
           </section>
         )}
 
-        <footer className="admin-footer">
-          AFRINET Administration · Listing approvals are recorded in the database.
-        </footer>
+        <footer className="admin-footer">AFRINET Administration · Listing approvals are recorded in the database.</footer>
       </main>
 
       <style>{`
-        .afr-admin-count {
-          display: inline-grid;
-          place-items: center;
-          min-width: 19px;
-          height: 19px;
-          margin-left: auto;
-          padding: 0 5px;
-          border-radius: 20px;
-          color: #151b0d;
-          background: var(--green);
-          font-size: 9px;
-          font-weight: 900;
-        }
-        .afr-admin-listing { display: grid; gap: 12px; }
-        .afr-admin-listing .record-main > div { display: grid; gap: 6px; }
-        .afr-admin-description { max-width: 680px; }
-        .afr-admin-price { color: var(--green); font-weight: 800; font-size: 12px; }
-        .afr-admin-images { display: flex; flex-wrap: wrap; gap: 9px; }
-        .afr-admin-images a { display: block; width: 88px; height: 78px; overflow: hidden; border: 1px solid var(--border); border-radius: 9px; }
-        .afr-admin-images img { width: 100%; height: 100%; object-fit: cover; }
-        .afr-admin-no-image { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
-        @media(max-width:560px) {
-          .afr-admin-images a { width: 70px; height: 65px; }
-        }
+        .afr-admin-count{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-left:auto;padding:0 5px;border-radius:20px;color:#151b0d;background:var(--green);font-size:9px;font-weight:900}
+        .afr-admin-listing{display:grid;gap:12px}
+        .afr-admin-listing .record-main>div{display:grid;gap:6px}
+        .afr-admin-description{max-width:680px}
+        .afr-admin-price{color:var(--green);font-weight:800;font-size:12px}
+        .afr-admin-images{display:flex;flex-wrap:wrap;gap:9px}
+        .afr-admin-images a{display:block;width:88px;height:78px;overflow:hidden;border:1px solid var(--border);border-radius:9px}
+        .afr-admin-images img{width:100%;height:100%;object-fit:cover}
+        .afr-admin-no-image{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px}
+        @media(max-width:560px){.afr-admin-images a{width:70px;height:65px}}
       `}</style>
     </div>
   );

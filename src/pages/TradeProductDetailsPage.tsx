@@ -1,11 +1,7 @@
+
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  MapPin,
-  Package,
-  ShoppingBag,
-  MessageCircle,
-} from "lucide-react";
+import { MapPin, Package, ShoppingBag, MessageCircle } from "lucide-react";
 import { getTradeProduct } from "../lib/trade";
 import { getOrCreateConversation } from "../lib/social";
 import { OnlineAvatar } from "../components/OnlinePresenceProvider";
@@ -14,7 +10,6 @@ import type { TradeProduct } from "../types/trade";
 export default function TradeProductDetailsPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-
   const [product, setProduct] = useState<TradeProduct | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,24 +19,17 @@ export default function TradeProductDetailsPage() {
     let active = true;
 
     getTradeProduct(id)
-      .then((item) => {
-        if (active) setProduct(item);
-      })
+      .then((item) => { if (active) setProduct(item); })
       .catch((err) => {
         if (active) setError(err.message || "Product could not be loaded.");
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      .finally(() => { if (active) setLoading(false); });
 
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, [id]);
 
   async function messageSeller() {
     if (!product) return;
-
     setChatBusy(true);
     setError("");
 
@@ -51,28 +39,18 @@ export default function TradeProductDetailsPage() {
         "trade_product",
         product.id
       );
-
       navigate(`/messages/${conversation.id}`);
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Could not open seller chat.";
-
-      if (message.toLowerCase().includes("sign in")) {
-        navigate("/login");
-      } else {
-        setError(message);
-      }
+      const message = err instanceof Error ? err.message : "Could not open seller chat.";
+      if (message.toLowerCase().includes("sign in")) navigate("/login");
+      else setError(message);
     } finally {
       setChatBusy(false);
     }
   }
 
   if (loading) {
-    return (
-      <main className="marketplace-page">
-        <p>Loading product...</p>
-      </main>
-    );
+    return <main className="marketplace-page"><p>Loading product...</p></main>;
   }
 
   if (error && !product) {
@@ -88,9 +66,7 @@ export default function TradeProductDetailsPage() {
 
   return (
     <main className="marketplace-page trade-details-page">
-      <Link to="/naijatrade" className="trade-back-link">
-        ← Back to products
-      </Link>
+      <Link to="/naijatrade" className="trade-back-link">← Back to products</Link>
 
       <div className="trade-details-layout">
         <div className="trade-details-image">
@@ -105,34 +81,24 @@ export default function TradeProductDetailsPage() {
           <span className="marketplace-eyebrow">{product.category}</span>
           <h1>{product.title}</h1>
           <h2>₦{Number(product.price).toLocaleString("en-NG")}</h2>
-
-          <p>
-            {product.description ||
-              "Contact the seller for more product information."}
-          </p>
+          <p>{product.description || "Contact the seller for more product information."}</p>
 
           <div className="trade-product-meta">
-            <span>
-              <Package size={16} /> {product.stock_quantity} in stock
-            </span>
+            <span><Package size={16} /> {product.stock_quantity} in stock</span>
             {product.trade_stores?.location && (
-              <span>
-                <MapPin size={16} /> {product.trade_stores.location}
-              </span>
+              <span><MapPin size={16} /> {product.trade_stores.location}</span>
             )}
           </div>
 
           <div className="afr-seller-contact">
             <OnlineAvatar
               userId={product.seller_id}
-              name={product.trade_stores?.store_name || "Seller"}
+              displayName={product.trade_stores?.store_name || "Seller"}
               size={45}
             />
             <div>
               <span>Sold by</span>
-              <strong>
-                {product.trade_stores?.store_name ?? "AFRINET seller"}
-              </strong>
+              <strong>{product.trade_stores?.store_name ?? "AFRINET seller"}</strong>
             </div>
           </div>
 
@@ -149,10 +115,7 @@ export default function TradeProductDetailsPage() {
           </button>
 
           {product.stock_quantity > 0 ? (
-            <Link
-              className="trade-buy-button"
-              to={`/naijatrade/checkout/${product.id}`}
-            >
+            <Link className="trade-buy-button" to={`/naijatrade/checkout/${product.id}`}>
               <ShoppingBag size={18} /> Order this product
             </Link>
           ) : (

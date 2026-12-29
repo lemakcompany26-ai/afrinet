@@ -36,6 +36,7 @@ import TradeOrderDetailsPage from "./pages/TradeOrderDetailsPage";
 import TradeStorePage from "./pages/TradeStorePage";
 import TradeSellerProductsPage from "./pages/TradeSellerProductsPage";
 import TradeSellerStorefrontPage from "./pages/TradeSellerStorefrontPage";
+import ProfessionalProfilePage from "./pages/ProfessionalProfilePage";
 
 import ProfilePage from "./pages/ProfilePage";
 import InboxPage from "./pages/InboxPage";
@@ -213,6 +214,11 @@ export default function App() {
           path="/naijafix/service/:id"
           element={<ServiceDetailsPage />}
         />
+        
+        <Route
+  path="/naijafix/professional/:professionalId"
+  element={<ProfessionalProfilePage />}
+/>
 
         <Route path="/naijatrade" element={<NaijaTradePage />} />
 

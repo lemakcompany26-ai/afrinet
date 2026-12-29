@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 import {
   MapPin,
@@ -8,11 +9,7 @@ import {
 import type { FixService } from "../types/marketplace";
 import { OnlineAvatar } from "./OnlinePresenceProvider";
 
-export default function ServiceCard({
-  service,
-}: {
-  service: FixService;
-}) {
+export default function ServiceCard({ service }: { service: FixService }) {
   const price =
     service.price_type === "quote"
       ? "Request a quote"
@@ -24,10 +21,7 @@ export default function ServiceCard({
 
   return (
     <article className="fix-card">
-      <Link
-        to={`/naijafix/service/${service.id}`}
-        className="fix-card-main-link"
-      >
+      <Link to={`/naijafix/service/${service.id}`} className="fix-card-main-link">
         <div className="fix-card-image">
           {service.image_url ? (
             <img src={service.image_url} alt={service.title} loading="lazy" />
@@ -41,12 +35,11 @@ export default function ServiceCard({
 
         <div className="fix-card-content">
           <h3>{service.title}</h3>
-
           <div className="fix-provider-row">
             <OnlineAvatar
               userId={service.provider_id}
               avatarUrl={service.provider_avatar}
-              name={service.provider_name}
+              displayName={service.provider_name}
               size={34}
             />
             <div className="fix-provider-identity">
@@ -57,7 +50,6 @@ export default function ServiceCard({
               <span>Professional</span>
             </div>
           </div>
-
           <p className="fix-location">
             <MapPin size={13} />
             {service.location || "Location not specified"}
@@ -67,10 +59,7 @@ export default function ServiceCard({
 
       <div className="fix-card-footer">
         <strong>{price}</strong>
-        <Link
-          to={`/naijafix/service/${service.id}`}
-          className="fix-card-hire"
-        >
+        <Link to={`/naijafix/service/${service.id}`} className="fix-card-hire">
           <MessageCircle size={14} /> Message / Hire
           <ArrowUpRight size={15} />
         </Link>

@@ -8,6 +8,11 @@ export interface FixService {
   description: string;
   category: string;
   location: string;
+  location_state?: string | null;
+  location_lga?: string | null;
+  location_area?: string | null;
+  street_address?: string | null;
+  location_sharing_enabled?: boolean;
   price: number | null;
   price_type: "fixed" | "hourly" | "quote";
   image_url: string | null;

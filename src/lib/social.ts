@@ -52,6 +52,12 @@ export async function saveMyProfile(
     location: values.location?.trim() || '',
     account_type: values.account_type,
     updated_at: new Date().toISOString(),
+    location_state: values.location_state || null,
+location_lga: values.location_lga || null,
+location_area: values.location_area || null,
+street_address: values.street_address || null,
+gps_latitude: values.gps_latitude ?? null,
+gps_longitude: values.gps_longitude ?? null,
   };
 
   const { data, error } = await client

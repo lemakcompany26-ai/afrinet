@@ -1,12 +1,13 @@
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Plus, BriefcaseBusiness, Eye, EyeOff } from "lucide-react";
+import { Plus, BriefcaseBusiness, Eye, EyeOff, ImagePlus, X } from "lucide-react";
 import {
   createFixService,
   getMyProfessionalServices,
   updateFixService,
 } from "../lib/marketplace";
+import { uploadUserImage, uploadMultipleUserImages } from "../lib/uploads";
 import type { FixService } from "../types/marketplace";
 
 const initialForm = {
@@ -16,15 +17,20 @@ const initialForm = {
   location: "",
   price: "",
   price_type: "quote" as "fixed" | "hourly" | "quote",
-  image_url: "",
 };
 
 export default function ProfessionalServicesPage() {
+  const coverRef = useRef<HTMLInputElement>(null);
+  const portfolioRef = useRef<HTMLInputElement>(null);
+
   const [services, setServices] = useState<FixService[]>([]);
   const [form, setForm] = useState(initialForm);
+  const [coverUrl, setCoverUrl] = useState("");
+  const [portfolioUrls, setPortfolioUrls] = useState<string[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -40,6 +46,42 @@ export default function ProfessionalServicesPage() {
   }
 
   useEffect(() => { void loadServices(); }, []);
+
+  async function selectCover(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    setError("");
+    try {
+      const url = await uploadUserImage(file, "professional-services");
+      setCoverUrl(url);
+      setNotice("Cover photo uploaded.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Cover upload failed.");
+    } finally {
+      setUploading(false);
+      event.target.value = "";
+    }
+  }
+
+  async function selectPortfolio(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
+
+    setUploading(true);
+    setError("");
+    try {
+      const urls = await uploadMultipleUserImages(files, "professional-portfolio");
+      setPortfolioUrls((current) => [...current, ...urls].slice(0, 8));
+      setNotice(`${urls.length} work sample photo(s) uploaded.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Portfolio upload failed.");
+    } finally {
+      setUploading(false);
+      event.target.value = "";
+    }
+  }
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,10 +102,13 @@ export default function ProfessionalServicesPage() {
         location: form.location.trim(),
         price: form.price_type === "quote" ? null : Number(form.price),
         price_type: form.price_type,
-        image_url: form.image_url.trim() || null,
+        image_url: coverUrl || null,
+        work_sample_urls: portfolioUrls,
       });
 
       setForm(initialForm);
+      setCoverUrl("");
+      setPortfolioUrls([]);
       setShowForm(false);
       setNotice("Your service has been submitted for admin review. It will appear publicly only after approval.");
       await loadServices();
@@ -79,16 +124,12 @@ export default function ProfessionalServicesPage() {
     setNotice("");
 
     try {
-      await updateFixService(service.id, {
-        is_active: !service.is_active,
-      });
-
+      await updateFixService(service.id, { is_active: !service.is_active });
       setServices((previous) =>
         previous.map((item) =>
           item.id === service.id ? { ...item, is_active: !item.is_active } : item
         )
       );
-
       setNotice(service.is_active ? "Your listing is now hidden." : "Your listing is active again.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update listing.");
@@ -116,21 +157,21 @@ export default function ProfessionalServicesPage() {
           <h2>New service listing</h2>
 
           <label htmlFor="service-title">Service title</label>
-          <input id="service-title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Residential electrical repairs" required />
+          <input id="service-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required maxLength={140} />
 
           <label htmlFor="service-description">Description</label>
-          <textarea id="service-description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={4} placeholder="Describe your experience and service..." required />
+          <textarea id="service-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={4} required />
 
           <label htmlFor="service-category">Category</label>
-          <select id="service-category" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
+          <select id="service-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
             {["Electrician", "Plumbing", "Mechanic", "Carpentry", "Welding", "Cleaning", "Painting", "Legal", "Catering", "Fashion", "Technology", "General services"].map((category) => <option key={category}>{category}</option>)}
           </select>
 
           <label htmlFor="service-location">Service location</label>
-          <input id="service-location" value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} placeholder="City, state" required />
+          <input id="service-location" value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="City, state" required />
 
           <label htmlFor="service-price-type">Pricing method</label>
-          <select id="service-price-type" value={form.price_type} onChange={(event) => setForm({ ...form, price_type: event.target.value as typeof form.price_type })}>
+          <select id="service-price-type" value={form.price_type} onChange={(e) => setForm({ ...form, price_type: e.target.value as typeof form.price_type })}>
             <option value="quote">Request a quote</option>
             <option value="fixed">Fixed price</option>
             <option value="hourly">Hourly price</option>
@@ -139,14 +180,42 @@ export default function ProfessionalServicesPage() {
           {form.price_type !== "quote" && (
             <>
               <label htmlFor="service-price">Price (₦)</label>
-              <input id="service-price" type="number" min="0" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} required />
+              <input id="service-price" type="number" min="0" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} required />
             </>
           )}
 
-          <label htmlFor="service-image">Image URL (optional)</label>
-          <input id="service-image" type="url" value={form.image_url} onChange={(event) => setForm({ ...form, image_url: event.target.value })} placeholder="https://..." />
+          <div className="upload-field">
+            <strong>Service cover photo</strong>
+            <p>Choose the main photo customers will see on your listing.</p>
+            <input ref={coverRef} type="file" accept="image/*" hidden onChange={selectCover} />
+            <button type="button" className="profile-photo-button" onClick={() => coverRef.current?.click()} disabled={uploading}>
+              <ImagePlus size={16} /> Choose cover photo
+            </button>
+            {coverUrl && <img className="listing-upload-preview" src={coverUrl} alt="Service cover preview" />}
+          </div>
 
-          <button className="auth-submit" type="submit" disabled={busy}>
+          <div className="upload-field">
+            <strong>Work samples (up to 8 photos)</strong>
+            <p>Show customers examples of your previous work.</p>
+            <input ref={portfolioRef} type="file" accept="image/*" multiple hidden onChange={selectPortfolio} />
+            <button type="button" className="profile-photo-button" onClick={() => portfolioRef.current?.click()} disabled={uploading || portfolioUrls.length >= 8}>
+              <ImagePlus size={16} /> Add work samples
+            </button>
+            <div className="listing-upload-gallery">
+              {portfolioUrls.map((url) => (
+                <div key={url}>
+                  <img src={url} alt="Uploaded work sample" />
+                  <button type="button" aria-label="Remove work sample" onClick={() => setPortfolioUrls((current) => current.filter((item) => item !== url))}>
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {uploading && <p>Uploading your photos...</p>}
+
+          <button className="auth-submit" type="submit" disabled={busy || uploading}>
             {busy ? "Submitting..." : "Submit for admin review"}
           </button>
         </form>
@@ -173,7 +242,7 @@ export default function ProfessionalServicesPage() {
               </div>
               <div className="professional-service-actions">
                 <Link to={`/naijafix/service/${service.id}`}><Eye size={16} /> View</Link>
-                <button onClick={() => void toggleService(service)}>
+                <button type="button" onClick={() => void toggleService(service)}>
                   {service.is_active ? <EyeOff size={16} /> : <Eye size={16} />}
                   {service.is_active ? "Hide" : "Activate"}
                 </button>

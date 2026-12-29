@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Plus, BriefcaseBusiness, Eye, EyeOff } from "lucide-react";
@@ -38,9 +39,7 @@ export default function ProfessionalServicesPage() {
     }
   }
 
-  useEffect(() => {
-    void loadServices();
-  }, []);
+  useEffect(() => { void loadServices(); }, []);
 
   async function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +52,6 @@ export default function ProfessionalServicesPage() {
     }
 
     setBusy(true);
-
     try {
       await createFixService({
         title: form.title.trim(),
@@ -63,13 +61,11 @@ export default function ProfessionalServicesPage() {
         price: form.price_type === "quote" ? null : Number(form.price),
         price_type: form.price_type,
         image_url: form.image_url.trim() || null,
-        provider_name: undefined,
-        provider_avatar: null,
       });
 
       setForm(initialForm);
       setShowForm(false);
-      setNotice("Your service listing has been published.");
+      setNotice("Your service has been submitted for admin review. It will appear publicly only after approval.");
       await loadServices();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not publish service.");
@@ -89,17 +85,11 @@ export default function ProfessionalServicesPage() {
 
       setServices((previous) =>
         previous.map((item) =>
-          item.id === service.id
-            ? { ...item, is_active: !item.is_active }
-            : item
+          item.id === service.id ? { ...item, is_active: !item.is_active } : item
         )
       );
 
-      setNotice(
-        service.is_active
-          ? "Your listing is now hidden."
-          : "Your listing is active again."
-      );
+      setNotice(service.is_active ? "Your listing is now hidden." : "Your listing is active again.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update listing.");
     }
@@ -111,17 +101,10 @@ export default function ProfessionalServicesPage() {
         <div>
           <span className="section-kicker">PROFESSIONAL WORKSPACE</span>
           <h1>My services</h1>
-          <p className="auth-description">
-            Publish and manage the services customers can discover.
-          </p>
+          <p className="auth-description">Publish and manage the services customers can discover.</p>
         </div>
-
-        <button
-          className="primary-action"
-          onClick={() => setShowForm((current) => !current)}
-        >
-          <Plus size={17} />
-          {showForm ? "Close form" : "Add service"}
+        <button className="primary-action" onClick={() => setShowForm((current) => !current)}>
+          <Plus size={17} /> {showForm ? "Close form" : "Add service"}
         </button>
       </div>
 
@@ -133,67 +116,21 @@ export default function ProfessionalServicesPage() {
           <h2>New service listing</h2>
 
           <label htmlFor="service-title">Service title</label>
-          <input
-            id="service-title"
-            value={form.title}
-            onChange={(event) =>
-              setForm({ ...form, title: event.target.value })
-            }
-            placeholder="e.g. Residential electrical repairs"
-            required
-          />
+          <input id="service-title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="e.g. Residential electrical repairs" required />
 
           <label htmlFor="service-description">Description</label>
-          <textarea
-            id="service-description"
-            value={form.description}
-            onChange={(event) =>
-              setForm({ ...form, description: event.target.value })
-            }
-            rows={4}
-            placeholder="Describe your experience and service..."
-            required
-          />
+          <textarea id="service-description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={4} placeholder="Describe your experience and service..." required />
 
           <label htmlFor="service-category">Category</label>
-          <select
-            id="service-category"
-            value={form.category}
-            onChange={(event) =>
-              setForm({ ...form, category: event.target.value })
-            }
-          >
-            {[
-              "Electrician", "Plumbing", "Mechanic", "Carpentry",
-              "Welding", "Cleaning", "Painting", "Legal",
-              "Catering", "Fashion", "Technology", "General services",
-            ].map((category) => (
-              <option key={category}>{category}</option>
-            ))}
+          <select id="service-category" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
+            {["Electrician", "Plumbing", "Mechanic", "Carpentry", "Welding", "Cleaning", "Painting", "Legal", "Catering", "Fashion", "Technology", "General services"].map((category) => <option key={category}>{category}</option>)}
           </select>
 
           <label htmlFor="service-location">Service location</label>
-          <input
-            id="service-location"
-            value={form.location}
-            onChange={(event) =>
-              setForm({ ...form, location: event.target.value })
-            }
-            placeholder="City, state"
-            required
-          />
+          <input id="service-location" value={form.location} onChange={(event) => setForm({ ...form, location: event.target.value })} placeholder="City, state" required />
 
           <label htmlFor="service-price-type">Pricing method</label>
-          <select
-            id="service-price-type"
-            value={form.price_type}
-            onChange={(event) =>
-              setForm({
-                ...form,
-                price_type: event.target.value as typeof form.price_type,
-              })
-            }
-          >
+          <select id="service-price-type" value={form.price_type} onChange={(event) => setForm({ ...form, price_type: event.target.value as typeof form.price_type })}>
             <option value="quote">Request a quote</option>
             <option value="fixed">Fixed price</option>
             <option value="hourly">Hourly price</option>
@@ -202,32 +139,15 @@ export default function ProfessionalServicesPage() {
           {form.price_type !== "quote" && (
             <>
               <label htmlFor="service-price">Price (₦)</label>
-              <input
-                id="service-price"
-                type="number"
-                min="0"
-                value={form.price}
-                onChange={(event) =>
-                  setForm({ ...form, price: event.target.value })
-                }
-                required
-              />
+              <input id="service-price" type="number" min="0" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} required />
             </>
           )}
 
           <label htmlFor="service-image">Image URL (optional)</label>
-          <input
-            id="service-image"
-            type="url"
-            value={form.image_url}
-            onChange={(event) =>
-              setForm({ ...form, image_url: event.target.value })
-            }
-            placeholder="https://..."
-          />
+          <input id="service-image" type="url" value={form.image_url} onChange={(event) => setForm({ ...form, image_url: event.target.value })} placeholder="https://..." />
 
           <button className="auth-submit" type="submit" disabled={busy}>
-            {busy ? "Publishing..." : "Publish service"}
+            {busy ? "Submitting..." : "Submit for admin review"}
           </button>
         </form>
       )}
@@ -246,16 +166,13 @@ export default function ProfessionalServicesPage() {
             <article className="professional-service-item" key={service.id}>
               <div>
                 <span className={`booking-status ${service.is_active ? "status-accepted" : "status-cancelled"}`}>
-                  {service.is_active ? "Active" : "Hidden"}
+                  {service.verification_status === "pending" ? "Awaiting review" : service.is_active ? "Active" : "Hidden"}
                 </span>
                 <h3>{service.title}</h3>
                 <p>{service.category} · {service.location}</p>
               </div>
-
               <div className="professional-service-actions">
-                <Link to={`/naijafix/service/${service.id}`}>
-                  <Eye size={16} /> View
-                </Link>
+                <Link to={`/naijafix/service/${service.id}`}><Eye size={16} /> View</Link>
                 <button onClick={() => void toggleService(service)}>
                   {service.is_active ? <EyeOff size={16} /> : <Eye size={16} />}
                   {service.is_active ? "Hide" : "Activate"}

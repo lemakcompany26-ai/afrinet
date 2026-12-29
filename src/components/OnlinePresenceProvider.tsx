@@ -1,3 +1,4 @@
+
 import {
   createContext,
   useContext,
@@ -6,24 +7,24 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 
-type OnlinePerson = {
+export type OnlineUser = {
   user_id: string;
   display_name: string;
   avatar_url: string | null;
   account_type: string;
+  online_at: string;
 };
 
-type OnlineContextValue = {
-  onlineUsers: Record<string, OnlinePerson>;
-  isOnline: (userId?: string | null) => boolean;
+type PresenceContextValue = {
+  onlineUsers: OnlineUser[];
+  isOnline: (userId: string | null | undefined) => boolean;
 };
 
-const OnlineContext = createContext<OnlineContextValue>({
-  onlineUsers: {},
+const PresenceContext = createContext<PresenceContextValue>({
+  onlineUsers: [],
   isOnline: () => false,
 });
 
@@ -33,81 +34,70 @@ export function OnlinePresenceProvider({
   children: ReactNode;
 }) {
   const { user, profile } = useAuth();
-  const [onlineUsers, setOnlineUsers] = useState<
-    Record<string, OnlinePerson>
-  >({});
+  const [onlineUsers, setOnlineUsers] = useState<OnlineUser[]>([]);
 
   useEffect(() => {
     if (!supabase || !user) {
-      setOnlineUsers({});
+      setOnlineUsers([]);
       return;
     }
 
     let active = true;
-    let channel: RealtimeChannel | null = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
     async function connect() {
-      if (!supabase || !user) return;
+      const { data } = await supabase!.auth.getSession();
+      const token = data.session?.access_token;
 
-      try {
-        await supabase.realtime.setAuth();
+      if (!token || !active) return;
 
-        channel = supabase.channel("online:global", {
-          config: {
-            private: true,
-            presence: { key: user.id },
-          },
+      supabase!.realtime.setAuth(token);
+
+      channel = supabase!.channel("online:global", {
+        config: {
+          private: true,
+          presence: { key: user!.id },
+        },
+      });
+
+      const refreshPresence = () => {
+        if (!channel || !active) return;
+
+        const state = channel.presenceState<OnlineUser>();
+        const entries: OnlineUser[] = [];
+
+        Object.values(state).forEach((presences) => {
+          presences.forEach((presence) => {
+            if (presence.user_id) entries.push(presence);
+          });
         });
 
-        const updatePresence = () => {
-          if (!channel || !active) return;
+        const unique = new Map<string, OnlineUser>();
+        entries.forEach((entry) => unique.set(entry.user_id, entry));
 
-          const state = channel.presenceState();
-          const next: Record<string, OnlinePerson> = {};
+        setOnlineUsers([...unique.values()]);
+      };
 
-          Object.values(state).forEach((entries) => {
-            entries.forEach((entry: any) => {
-              if (!entry?.user_id) return;
+      channel
+        .on("presence", { event: "sync" }, refreshPresence)
+        .on("presence", { event: "join" }, refreshPresence)
+        .on("presence", { event: "leave" }, refreshPresence)
+        .subscribe(async (status) => {
+          if (status !== "SUBSCRIBED" || !active || !channel) return;
 
-              next[entry.user_id] = {
-                user_id: entry.user_id,
-                display_name: entry.display_name || "AFRINET member",
-                avatar_url: entry.avatar_url || null,
-                account_type: entry.account_type || "customer",
-              };
-            });
+          await channel.track({
+            user_id: user!.id,
+            display_name:
+              profile?.full_name ||
+              profile?.username ||
+              "AFRINET member",
+            avatar_url: profile?.avatar_url ?? null,
+            account_type: profile?.account_type ?? "customer",
+            online_at: new Date().toISOString(),
           });
 
-          setOnlineUsers(next);
-        };
-
-        channel
-          .on("presence", { event: "sync" }, updatePresence)
-          .on("presence", { event: "join" }, updatePresence)
-          .on("presence", { event: "leave" }, updatePresence)
-          .subscribe(async (status) => {
-            if (status !== "SUBSCRIBED" || !channel || !active) return;
-
-            await channel.track({
-              user_id: user.id,
-              display_name:
-                profile?.full_name ||
-                profile?.display_name ||
-                user.email?.split("@")[0] ||
-                "AFRINET member",
-              avatar_url: profile?.avatar_url || null,
-              account_type:
-                profile?.account_role ||
-                profile?.account_type ||
-                "customer",
-              online_at: new Date().toISOString(),
-            });
-
-            updatePresence();
-          });
-      } catch (error) {
-        console.error("AFRINET presence connection failed:", error);
-      }
+          refreshPresence();
+        });
     }
 
     void connect();
@@ -117,36 +107,44 @@ export function OnlinePresenceProvider({
       if (channel && supabase) {
         void supabase.removeChannel(channel);
       }
-      setOnlineUsers({});
+      setOnlineUsers((current) =>
+        current.filter((person) => person.user_id !== user.id)
+      );
     };
-  }, [user?.id, profile?.full_name, profile?.display_name, profile?.avatar_url]);
+  }, [
+    user?.id,
+    profile?.full_name,
+    profile?.username,
+    profile?.avatar_url,
+    profile?.account_type,
+  ]);
 
-  const value = useMemo<OnlineContextValue>(
+  const value = useMemo<PresenceContextValue>(
     () => ({
       onlineUsers,
       isOnline: (userId) =>
-        Boolean(userId && onlineUsers[userId]),
+        Boolean(userId && onlineUsers.some((person) => person.user_id === userId)),
     }),
     [onlineUsers]
   );
 
   return (
-    <OnlineContext.Provider value={value}>
+    <PresenceContext.Provider value={value}>
       {children}
-    </OnlineContext.Provider>
+    </PresenceContext.Provider>
   );
 }
 
 export function useOnlineUsers() {
-  return useContext(OnlineContext);
+  return useContext(PresenceContext);
 }
 
 export function OnlineDot({
   userId,
-  size = "normal",
+  className = "",
 }: {
   userId?: string | null;
-  size?: "normal" | "small";
+  className?: string;
 }) {
   const { isOnline } = useOnlineUsers();
 
@@ -154,7 +152,7 @@ export function OnlineDot({
 
   return (
     <span
-      className={`afr-online-dot ${size === "small" ? "small" : ""}`}
+      className={`online-dot ${className}`}
       title="Online now"
       aria-label="Online now"
     />
@@ -164,23 +162,25 @@ export function OnlineDot({
 export function OnlineAvatar({
   userId,
   avatarUrl,
-  name,
-  size = 46,
+  displayName,
+  size = 48,
 }: {
   userId?: string | null;
   avatarUrl?: string | null;
-  name?: string;
+  displayName?: string | null;
   size?: number;
 }) {
+  const initial = (displayName || "A").slice(0, 1).toUpperCase();
+
   return (
     <span
-      className="afr-online-avatar"
+      className="online-avatar"
       style={{ width: size, height: size }}
     >
       {avatarUrl ? (
-        <img src={avatarUrl} alt={name || "User"} />
+        <img src={avatarUrl} alt={displayName || "User"} />
       ) : (
-        <span>{(name || "A").slice(0, 1).toUpperCase()}</span>
+        <span className="online-avatar-fallback">{initial}</span>
       )}
       <OnlineDot userId={userId} />
     </span>

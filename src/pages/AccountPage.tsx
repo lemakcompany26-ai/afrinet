@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock3,
-  Compass,
   CreditCard,
   Heart,
   MessageCircle,
@@ -57,12 +56,10 @@ function DashboardLink({
       <span className="customer-action-icon">
         <Icon size={21} />
       </span>
-
       <span className="customer-action-copy">
         <strong>{title}</strong>
         <small>{description}</small>
       </span>
-
       <ArrowUpRight size={17} className="customer-action-arrow" />
     </Link>
   );
@@ -231,7 +228,6 @@ function RoleDashboard({ role }: { role: Exclude<Role, "customer"> }) {
             <h2>Manage your account</h2>
           </div>
         </div>
-
         <div className="customer-action-grid">
           {groups[role].map((item) => (
             <DashboardLink key={item.to} {...item} />
@@ -271,7 +267,6 @@ export default function AccountPage() {
 
     try {
       const result = await getRoleAccountData(user.id, role);
-
       setDetails(result.details);
 
       setSettings({
@@ -334,27 +329,22 @@ export default function AccountPage() {
 
   return (
     <main className="customer-dashboard">
-      {/* Customer welcome */}
       <section className="customer-welcome">
         <div className="customer-welcome-content">
           <span className="customer-eyebrow">
             YOUR PERSONAL AFRINET SPACE
           </span>
-
           <h1>
             Hello, <span>{firstName}</span>
           </h1>
-
           <p>
             Discover trusted professionals, shop products, manage your
             bookings and keep everything in one place.
           </p>
-
           <div className="customer-welcome-actions">
             <Link to="/naijafix" className="customer-primary-button">
               Find a professional <ArrowRight size={16} />
             </Link>
-
             <Link to="/naijatrade" className="customer-secondary-button">
               Explore products
             </Link>
@@ -372,7 +362,6 @@ export default function AccountPage() {
         </div>
       </section>
 
-      {/* Customer shortcuts */}
       <section className="customer-section">
         <div className="customer-section-heading">
           <div>
@@ -413,31 +402,25 @@ export default function AccountPage() {
         </div>
       </section>
 
-      {/* Wallet and activity */}
       <section className="customer-feature-grid">
         <article className="customer-wallet-panel">
           <div className="customer-panel-top">
             <span className="customer-eyebrow">AFRINET FINANCIAL CENTRE</span>
             <Wallet size={22} />
           </div>
-
           <h2>Your wallet</h2>
-
           <p>
             Fund your account and manage your marketplace payments from
             one secure place.
           </p>
-
           <div className="customer-wallet-actions">
             <Link to="/wallet" className="customer-wallet-main-button">
               Open wallet <ArrowRight size={16} />
             </Link>
-
             <Link to="/wallet/fund" className="customer-wallet-secondary-button">
               <CreditCard size={16} /> Fund wallet
             </Link>
           </div>
-
           <div className="customer-wallet-protection">
             <ShieldCheck size={15} />
             Your wallet activity is linked to your account.
@@ -449,9 +432,7 @@ export default function AccountPage() {
             <span className="customer-eyebrow">YOUR ACTIVITY</span>
             <Clock3 size={20} />
           </div>
-
           <h2>Stay on top of things</h2>
-
           <p>Quickly return to your orders, bookings and conversations.</p>
 
           <Link to="/bookings" className="customer-activity-row">
@@ -483,7 +464,6 @@ export default function AccountPage() {
         </article>
       </section>
 
-      {/* Discover */}
       <section className="customer-section">
         <div className="customer-section-heading">
           <div>
@@ -528,7 +508,6 @@ export default function AccountPage() {
         </div>
       </section>
 
-      {/* Personal information */}
       <section className="customer-section">
         <div className="customer-section-heading">
           <div>
@@ -584,7 +563,6 @@ export default function AccountPage() {
         </div>
       </section>
 
-      {/* Settings */}
       {showPreferences && (
         <section className="customer-preferences">
           <div className="customer-section-heading">
@@ -671,7 +649,6 @@ export default function AccountPage() {
                   <ShieldCheck size={18} />
                   Profile visibility
                 </span>
-
                 <select
                   value={settings.profile_visibility}
                   onChange={(event) =>
@@ -707,7 +684,6 @@ export default function AccountPage() {
         </section>
       )}
 
-      {/* Account details */}
       <section className="customer-profile-strip">
         <div className="customer-profile-avatar">
           {profile?.avatar_url ? (
@@ -746,4 +722,3 @@ export default function AccountPage() {
     </main>
   );
 }
- 

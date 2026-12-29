@@ -1,6 +1,6 @@
 
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,97 +22,58 @@ import {
   validatePassword,
   validateUsername,
 } from "../lib/validators";
-import type {
-  JoinReason,
-  PreRegistrationAnswers,
-  UserRole,
-} from "../types/onboarding";
+import type { AccountRole } from "../types/auth";
+import type { JoinReason, PreRegistrationAnswers, UserRole } from "../types/onboarding";
 
-const joinReasons: {
-  value: JoinReason;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: "find_professional",
-    label: "Find a professional",
-    description: "Hire trusted people for jobs and services.",
+const roleDetails: Record<AccountRole, { title: string; description: string; joinReason: JoinReason; userRole: UserRole }> = {
+  customer: {
+    title: "Customer account",
+    description: "Discover services and products, contact providers and manage purchases.",
+    joinReason: "find_professional",
+    userRole: "customer",
   },
-  {
-    value: "buy_products",
-    label: "Buy products",
-    description: "Discover products from businesses and sellers.",
+  professional: {
+    title: "Work professional account",
+    description: "Build your work profile, showcase your skills and receive job requests.",
+    joinReason: "offer_services",
+    userRole: "professional",
   },
-  {
-    value: "sell_products",
-    label: "Sell products",
-    description: "List products and grow my sales.",
+  seller: {
+    title: "Seller / business account",
+    description: "Create your store, publish products and manage customer orders.",
+    joinReason: "sell_products",
+    userRole: "business_owner",
   },
-  {
-    value: "offer_services",
-    label: "Offer my services",
-    description: "Find customers and get more work.",
+  both: {
+    title: "Combined account",
+    description: "Use AFRINET as both a seller and a work professional.",
+    joinReason: "grow_business",
+    userRole: "multiple_roles",
   },
-  {
-    value: "grow_business",
-    label: "Grow my business",
-    description: "Connect with customers and opportunities.",
-  },
-];
-
-const userRoles: {
-  value: UserRole;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: "customer",
-    label: "Customer",
-    description: "I mainly want to buy or hire.",
-  },
-  {
-    value: "professional",
-    label: "Professional / Freelancer",
-    description: "I provide skills, jobs or services.",
-  },
-  {
-    value: "business_owner",
-    label: "Business owner",
-    description: "I own or manage a business.",
-  },
-  {
-    value: "reseller",
-    label: "Reseller",
-    description: "I buy and resell products.",
-  },
-  {
-    value: "wholesaler",
-    label: "Wholesaler",
-    description: "I sell products in bulk.",
-  },
-  {
-    value: "multiple_roles",
-    label: "More than one role",
-    description: "I want to buy, sell and offer services.",
-  },
-];
+};
 
 export default function SignUpPage() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  const rawRole = searchParams.get("role");
+  const accountRole: AccountRole =
+    rawRole === "professional" || rawRole === "seller" || rawRole === "both"
+      ? rawRole
+      : "customer";
+
+  const role = roleDetails[accountRole];
 
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  const [joinReason, setJoinReason] = useState<JoinReason | "">("");
-  const [userRole, setUserRole] = useState<UserRole | "">("");
-
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
+  const [joinReason, setJoinReason] = useState<JoinReason>(role.joinReason);
+  const [userRole, setUserRole] = useState<UserRole>(role.userRole);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -130,16 +91,6 @@ export default function SignUpPage() {
 
     if (validationError) {
       setError(validationError);
-      return;
-    }
-
-    if (!joinReason) {
-      setError("Please tell us why you are joining AFRINET.");
-      return;
-    }
-
-    if (!userRole) {
-      setError("Please select the role that best describes you.");
       return;
     }
 
@@ -161,21 +112,18 @@ export default function SignUpPage() {
         password,
         fullName.trim(),
         normalizeUsername(username),
-        preRegistration
+        preRegistration,
+        accountRole
       );
 
       if (result.needsEmailConfirmation) {
-        setMessage(
-          "Your AFRINET account has been created. Check your email and verify your address before signing in."
-        );
+        setMessage("Your AFRINET account has been created. Check your email and verify your address before signing in.");
         return;
       }
 
       navigate("/complete-profile", { replace: true });
     } catch (err) {
-      setError(
-        readableAuthError(err instanceof Error ? err.message : "")
-      );
+      setError(readableAuthError(err instanceof Error ? err.message : ""));
     } finally {
       setBusy(false);
     }
@@ -184,33 +132,16 @@ export default function SignUpPage() {
   return (
     <main className="auth-page">
       <section className="auth-card auth-card-wide">
-        <Link to="/" className="auth-back">
-          <ArrowLeft size={17} />
-          AFRINET home
+        <Link to="/join" className="auth-back">
+          <ArrowLeft size={17} /> Change account type
         </Link>
 
         <div className="auth-brand-mark">A</div>
-
-        <span className="section-kicker">
-          JOIN THE AFRINET COMMUNITY
-        </span>
-
-        <h1>Create your account</h1>
-
-        <p className="auth-description">
-          One account to discover professionals, businesses,
-          products and opportunities across AFRINET.
-        </p>
+        <span className="section-kicker">CREATE YOUR AFRINET ACCOUNT</span>
+        <h1>{role.title}</h1>
+        <p className="auth-description">{role.description}</p>
 
         <form onSubmit={handleSubmit} className="auth-form">
-          <div className="signup-section-heading">
-            <span className="signup-section-number">01</span>
-            <div>
-              <h2>Your account details</h2>
-              <p>Enter the details you will use to access AFRINET.</p>
-            </div>
-          </div>
-
           <label htmlFor="signup-name">Full name</label>
           <div className="auth-input-wrap">
             <UserRound size={17} />
@@ -240,9 +171,7 @@ export default function SignUpPage() {
               required
             />
           </div>
-          <p className="auth-hint">
-            Use 3–24 characters: lowercase letters, numbers and underscores.
-          </p>
+          <p className="auth-hint">Use 3–24 characters: lowercase letters, numbers and underscores.</p>
 
           <label htmlFor="signup-email">Email address</label>
           <div className="auth-input-wrap">
@@ -274,16 +203,14 @@ export default function SignUpPage() {
             <button
               type="button"
               className="password-toggle"
-              onClick={() => setShowPassword((current) => !current)}
+              onClick={() => setShowPassword((value) => !value)}
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
 
-          <label htmlFor="signup-confirm-password">
-            Confirm password
-          </label>
+          <label htmlFor="signup-confirm-password">Confirm password</label>
           <div className="auth-input-wrap">
             <LockKeyhole size={17} />
             <input
@@ -299,118 +226,53 @@ export default function SignUpPage() {
             <button
               type="button"
               className="password-toggle"
-              onClick={() =>
-                setShowConfirmPassword((current) => !current)
-              }
-              aria-label={
-                showConfirmPassword
-                  ? "Hide confirm password"
-                  : "Show confirm password"
-              }
+              onClick={() => setShowConfirmPassword((value) => !value)}
+              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
             >
-              {showConfirmPassword ? (
-                <EyeOff size={17} />
-              ) : (
-                <Eye size={17} />
-              )}
+              {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
             </button>
           </div>
 
-          <p className="auth-hint">
-            Use at least 8 characters, including a letter and a number.
-          </p>
+          <p className="auth-hint">Use at least 8 characters, including a letter and a number.</p>
 
           <div className="signup-divider" />
 
           <div className="signup-section-heading">
-            <span className="signup-section-number">02</span>
+            <span className="signup-section-number">01</span>
             <div>
               <h2>Two quick questions</h2>
-              <p>
-                Help us understand what you want to do on AFRINET.
-              </p>
+              <p>Confirm how you plan to use AFRINET.</p>
             </div>
           </div>
 
-          <fieldset className="signup-fieldset">
-            <legend>
-              1. Why are you joining AFRINET?
-            </legend>
+          <label htmlFor="join-reason">Why are you joining AFRINET?</label>
+          <select
+            id="join-reason"
+            value={joinReason}
+            onChange={(event) => setJoinReason(event.target.value as JoinReason)}
+          >
+            <option value="find_professional">Find professionals</option>
+            <option value="buy_products">Buy products</option>
+            <option value="sell_products">Sell products</option>
+            <option value="offer_services">Offer my services</option>
+            <option value="grow_business">Grow my business</option>
+          </select>
 
-            <div className="signup-choice-list">
-              {joinReasons.map((option) => (
-                <label
-                  className={`signup-choice ${
-                    joinReason === option.value ? "selected" : ""
-                  }`}
-                  key={option.value}
-                >
-                  <input
-                    type="radio"
-                    name="join-reason"
-                    value={option.value}
-                    checked={joinReason === option.value}
-                    onChange={() => setJoinReason(option.value)}
-                    required
-                  />
-                  <span className="signup-choice-indicator" />
-                  <span className="signup-choice-copy">
-                    <strong>{option.label}</strong>
-                    <small>{option.description}</small>
-                  </span>
-                  {joinReason === option.value && (
-                    <CheckCircle2
-                      size={18}
-                      className="signup-choice-check"
-                    />
-                  )}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <label htmlFor="user-role">Your account activity</label>
+          <select
+            id="user-role"
+            value={userRole}
+            onChange={(event) => setUserRole(event.target.value as UserRole)}
+          >
+            <option value="customer">Customer</option>
+            <option value="professional">Professional</option>
+            <option value="business_owner">Business owner</option>
+            <option value="reseller">Reseller</option>
+            <option value="wholesaler">Wholesaler</option>
+            <option value="multiple_roles">Multiple roles</option>
+          </select>
 
-          <fieldset className="signup-fieldset">
-            <legend>
-              2. Which role best describes you?
-            </legend>
-
-            <div className="signup-choice-list">
-              {userRoles.map((option) => (
-                <label
-                  className={`signup-choice ${
-                    userRole === option.value ? "selected" : ""
-                  }`}
-                  key={option.value}
-                >
-                  <input
-                    type="radio"
-                    name="user-role"
-                    value={option.value}
-                    checked={userRole === option.value}
-                    onChange={() => setUserRole(option.value)}
-                    required
-                  />
-                  <span className="signup-choice-indicator" />
-                  <span className="signup-choice-copy">
-                    <strong>{option.label}</strong>
-                    <small>{option.description}</small>
-                  </span>
-                  {userRole === option.value && (
-                    <CheckCircle2
-                      size={18}
-                      className="signup-choice-check"
-                    />
-                  )}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          {error && (
-            <p className="auth-error" role="alert">
-              {error}
-            </p>
-          )}
+          {error && <p className="auth-error" role="alert">{error}</p>}
 
           {message && (
             <div className="auth-success" role="status">
@@ -419,24 +281,14 @@ export default function SignUpPage() {
             </div>
           )}
 
-          <button
-            className="auth-submit"
-            type="submit"
-            disabled={busy}
-          >
-            {busy ? (
-              "Creating your account..."
-            ) : (
-              <>
-                Create AFRINET account
-                <ArrowRight size={17} />
-              </>
+          <button className="auth-submit" type="submit" disabled={busy}>
+            {busy ? "Creating your account..." : (
+              <>Create AFRINET account <ArrowRight size={17} /></>
             )}
           </button>
 
           <p className="signup-terms">
-            By creating an account, you agree to use AFRINET
-            responsibly and provide accurate registration information.
+            By registering, you agree to provide accurate information and follow AFRINET's marketplace terms and policies.
           </p>
         </form>
 

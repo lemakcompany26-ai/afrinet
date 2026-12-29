@@ -1,4 +1,6 @@
+
 import { requireSupabase } from "./supabase";
+
 import type {
   DeliveryDetails,
   TradeOrder,
@@ -6,6 +8,11 @@ import type {
   TradeStore,
 } from "../types/trade";
 
+/**
+ * Public marketplace:
+ * Only approved, active products belonging to approved,
+ * active stores with available stock are returned.
+ */
 export async function getTradeProducts(
   search = "",
   category = ""
@@ -14,8 +21,19 @@ export async function getTradeProducts(
 
   let query = db
     .from("trade_products")
-    .select("*, trade_stores(store_name, location)")
+    .select(`
+      *,
+      trade_stores!inner (
+        store_name,
+        location,
+        is_active,
+        verification_status
+      )
+    `)
     .eq("is_active", true)
+    .eq("verification_status", "approved")
+    .eq("trade_stores.is_active", true)
+    .eq("trade_stores.verification_status", "approved")
     .gt("stock_quantity", 0)
     .order("created_at", { ascending: false });
 
@@ -25,18 +43,24 @@ export async function getTradeProducts(
 
   if (search.trim()) {
     const term = search.trim().replace(/[,%()]/g, "");
+
     query = query.or(
       `title.ilike.%${term}%,description.ilike.%${term}%`
     );
   }
 
-  const { data, error } = await query;
+  const { data, error } = await query.limit(100);
 
   if (error) throw error;
 
   return (data ?? []) as TradeProduct[];
 }
 
+/**
+ * Single product retrieval.
+ * Unapproved, inactive, or out-of-stock products
+ * cannot be opened through this public function.
+ */
 export async function getTradeProduct(
   id: string
 ): Promise<TradeProduct> {
@@ -44,24 +68,46 @@ export async function getTradeProduct(
 
   const { data, error } = await db
     .from("trade_products")
-    .select("*, trade_stores(store_name, location)")
+    .select(`
+      *,
+      trade_stores!inner (
+        store_name,
+        location,
+        is_active,
+        verification_status
+      )
+    `)
     .eq("id", id)
     .eq("is_active", true)
+    .eq("verification_status", "approved")
+    .eq("trade_stores.is_active", true)
+    .eq("trade_stores.verification_status", "approved")
+    .gt("stock_quantity", 0)
     .single();
 
   if (error) throw error;
-  if (!data) throw new Error("Product not found.");
+
+  if (!data) {
+    throw new Error("Product not found or no longer available.");
+  }
 
   return data as TradeProduct;
 }
 
+/**
+ * Retrieve the signed-in seller's store.
+ */
 export async function getMyTradeStore(): Promise<TradeStore | null> {
   const db = requireSupabase();
 
-  const { data: auth, error: authError } = await db.auth.getUser();
+  const { data: auth, error: authError } =
+    await db.auth.getUser();
 
   if (authError) throw authError;
-  if (!auth.user) throw new Error("Please sign in first.");
+
+  if (!auth.user) {
+    throw new Error("Please sign in first.");
+  }
 
   const { data, error } = await db
     .from("trade_stores")
@@ -74,6 +120,10 @@ export async function getMyTradeStore(): Promise<TradeStore | null> {
   return data as TradeStore | null;
 }
 
+/**
+ * Create or update the signed-in seller's store.
+ * New or changed store details must go through admin review.
+ */
 export async function saveTradeStore(input: {
   store_name: string;
   description: string;
@@ -81,33 +131,53 @@ export async function saveTradeStore(input: {
 }): Promise<TradeStore> {
   const db = requireSupabase();
 
-  const { data: auth, error: authError } = await db.auth.getUser();
+  const { data: auth, error: authError } =
+    await db.auth.getUser();
 
   if (authError) throw authError;
-  if (!auth.user) throw new Error("Please sign in first.");
+
+  if (!auth.user) {
+    throw new Error("Please sign in first.");
+  }
 
   const { data, error } = await db
     .from("trade_stores")
     .upsert(
-      { ...input, owner_id: auth.user.id },
-      { onConflict: "owner_id" }
+      {
+        ...input,
+        owner_id: auth.user.id,
+      },
+      {
+        onConflict: "owner_id",
+      }
     )
     .select()
     .single();
 
   if (error) throw error;
-  if (!data) throw new Error("Could not save your store.");
+
+  if (!data) {
+    throw new Error("Could not save your store.");
+  }
 
   return data as TradeStore;
 }
 
+/**
+ * Retrieve all products belonging to the signed-in seller,
+ * including pending and rejected listings.
+ */
 export async function getMyTradeProducts(): Promise<TradeProduct[]> {
   const db = requireSupabase();
 
-  const { data: auth, error: authError } = await db.auth.getUser();
+  const { data: auth, error: authError } =
+    await db.auth.getUser();
 
   if (authError) throw authError;
-  if (!auth.user) throw new Error("Please sign in first.");
+
+  if (!auth.user) {
+    throw new Error("Please sign in first.");
+  }
 
   const { data, error } = await db
     .from("trade_products")
@@ -120,6 +190,11 @@ export async function getMyTradeProducts(): Promise<TradeProduct[]> {
   return (data ?? []) as TradeProduct[];
 }
 
+/**
+ * Submit a new product.
+ * Database triggers should force new listings to pending
+ * and inactive until an administrator approves them.
+ */
 export async function createTradeProduct(input: {
   store_id: string;
   title: string;
@@ -132,26 +207,54 @@ export async function createTradeProduct(input: {
 }): Promise<TradeProduct> {
   const db = requireSupabase();
 
-  const { data: auth, error: authError } = await db.auth.getUser();
+  const { data: auth, error: authError } =
+    await db.auth.getUser();
 
   if (authError) throw authError;
-  if (!auth.user) throw new Error("Please sign in first.");
+
+  if (!auth.user) {
+    throw new Error("Please sign in first.");
+  }
+
+  if (!input.title.trim()) {
+    throw new Error("Enter a product name.");
+  }
+
+  if (!Number.isFinite(input.price) || input.price <= 0) {
+    throw new Error("Enter a valid product price.");
+  }
+
+  if (
+    !Number.isInteger(input.stock_quantity) ||
+    input.stock_quantity < 0
+  ) {
+    throw new Error("Enter a valid stock quantity.");
+  }
 
   const { data, error } = await db
     .from("trade_products")
     .insert({
       ...input,
+      title: input.title.trim(),
       seller_id: auth.user.id,
     })
     .select()
     .single();
 
   if (error) throw error;
-  if (!data) throw new Error("Could not create your product.");
+
+  if (!data) {
+    throw new Error("Could not create your product.");
+  }
 
   return data as TradeProduct;
 }
 
+/**
+ * Update a seller's product.
+ * The database review trigger should return edited listings
+ * to pending/inactive until they are reviewed again.
+ */
 export async function updateTradeProduct(
   id: string,
   input: Partial<
@@ -178,11 +281,20 @@ export async function updateTradeProduct(
     .single();
 
   if (error) throw error;
-  if (!data) throw new Error("Could not update your product.");
+
+  if (!data) {
+    throw new Error("Could not update your product.");
+  }
 
   return data as TradeProduct;
 }
 
+/**
+ * Create a trade order and its item.
+ *
+ * This function creates an order record only.
+ * It does not debit a wallet or create escrow.
+ */
 export async function placeTradeOrder(
   product: TradeProduct,
   quantity: number,
@@ -190,10 +302,14 @@ export async function placeTradeOrder(
 ): Promise<TradeOrder> {
   const db = requireSupabase();
 
-  const { data: auth, error: authError } = await db.auth.getUser();
+  const { data: auth, error: authError } =
+    await db.auth.getUser();
 
   if (authError) throw authError;
-  if (!auth.user) throw new Error("Please sign in first.");
+
+  if (!auth.user) {
+    throw new Error("Please sign in first.");
+  }
 
   if (product.seller_id === auth.user.id) {
     throw new Error("You cannot order your own product.");
@@ -205,6 +321,13 @@ export async function placeTradeOrder(
     quantity > product.stock_quantity
   ) {
     throw new Error("Please choose a valid quantity.");
+  }
+
+  if (
+    !product.is_active ||
+    product.stock_quantity < 1
+  ) {
+    throw new Error("This product is no longer available.");
   }
 
   const { data: order, error: orderError } = await db
@@ -220,7 +343,10 @@ export async function placeTradeOrder(
     .single();
 
   if (orderError) throw orderError;
-  if (!order) throw new Error("Could not create your order.");
+
+  if (!order) {
+    throw new Error("Could not create your order.");
+  }
 
   const { error: itemError } = await db
     .from("trade_order_items")
@@ -250,11 +376,18 @@ export async function placeTradeOrder(
     .single();
 
   if (readError) throw readError;
-  if (!savedOrder) throw new Error("Could not retrieve your order.");
+
+  if (!savedOrder) {
+    throw new Error("Could not retrieve your order.");
+  }
 
   return savedOrder as TradeOrder;
 }
 
+/**
+ * Retrieve orders visible to the signed-in user.
+ * Supabase RLS must restrict records to the buyer/seller.
+ */
 export async function getTradeOrders(): Promise<TradeOrder[]> {
   const db = requireSupabase();
 
@@ -268,7 +401,9 @@ export async function getTradeOrders(): Promise<TradeOrder[]> {
   return (data ?? []) as TradeOrder[];
 }
 
-export async function getTradeOrder(id: string): Promise<TradeOrder> {
+export async function getTradeOrder(
+  id: string
+): Promise<TradeOrder> {
   const db = requireSupabase();
 
   const { data, error } = await db
@@ -278,7 +413,10 @@ export async function getTradeOrder(id: string): Promise<TradeOrder> {
     .single();
 
   if (error) throw error;
-  if (!data) throw new Error("Order not found.");
+
+  if (!data) {
+    throw new Error("Order not found.");
+  }
 
   return data as TradeOrder;
 }
@@ -297,7 +435,10 @@ export async function updateTradeOrderStatus(
     .single();
 
   if (error) throw error;
-  if (!data) throw new Error("Could not update the order.");
+
+  if (!data) {
+    throw new Error("Could not update the order.");
+  }
 
   return data as TradeOrder;
 }

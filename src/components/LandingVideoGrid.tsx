@@ -31,7 +31,7 @@ const videos = [
   {
     title: 'Jobs and Opportunities',
     description: 'Find work and connect with clients.',
-    src: '/Young_adults_discovering_work_op…_cc9e36c7.mp4',
+    src: '/Young_adults_discovering_work_op%E2%80%A6_cc9e36c7.mp4',
   },
   {
     title: 'Business Storefronts',
@@ -46,27 +46,31 @@ const videos = [
   {
     title: 'Personal Dashboards',
     description: 'Dedicated dashboards for every account type.',
-    src: '/Electrician_working_on_electrica…_38615831.mp4',
+    src: '/Electrician_working_on_electrica%E2%80%A6_38615831.mp4',
   },
 ];
+
+function startVideo(video: HTMLVideoElement) {
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+
+  const playAttempt = video.play();
+
+  if (playAttempt) {
+    playAttempt.catch((error) => {
+      console.warn('AFRINET video autoplay was blocked:', video.currentSrc, error);
+    });
+  }
+}
 
 export default function LandingVideoGrid() {
   const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
 
   useEffect(() => {
-    current.forEach((video) => {
-      if (!video) return;
-
-      video.muted = true;
-      video.defaultMuted = true;
-
-      const playAttempt = video.play();
-
-      if (playAttempt) {
-        playAttempt.catch(() => {
-          // Browser may delay autoplay until it permits playback.
-        });
-      }
+    // FIX: use videoRefs.current, not the undefined "current" variable.
+    videoRefs.current.forEach((video) => {
+      if (video) startVideo(video);
     });
   }, []);
 
@@ -74,9 +78,11 @@ export default function LandingVideoGrid() {
     <section className="af-opening-video-wall">
       <div className="af-opening-video-heading">
         <span>WELCOME TO AFRINET</span>
+
         <h1>
           One Platform. <strong>Every Opportunity.</strong>
         </h1>
+
         <p>
           Discover the services, marketplace and tools available across AFRINET.
         </p>
@@ -93,11 +99,21 @@ export default function LandingVideoGrid() {
               autoPlay
               muted
               playsInline
+              loop={false}
               preload="auto"
               controls={false}
               disablePictureInPicture
               aria-label={video.title}
+              onLoadedData={(event) => startVideo(event.currentTarget)}
+              onCanPlay={(event) => startVideo(event.currentTarget)}
               onEnded={(event) => event.currentTarget.pause()}
+              onError={(event) => {
+                console.error(
+                  'AFRINET video failed to load:',
+                  video.src,
+                  event.currentTarget.error
+                );
+              }}
             />
 
             <div className="af-opening-video-caption">

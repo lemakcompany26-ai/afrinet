@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Link,
@@ -38,6 +39,7 @@ import TradeSellerProductsPage from "./pages/TradeSellerProductsPage";
 
 import ProfilePage from "./pages/ProfilePage";
 import InboxPage from "./pages/InboxPage";
+import MessagePage from "./pages/MessagePage";
 import NotificationsPage from "./pages/NotificationsPage";
 
 import WalletFundingPage from "./pages/WalletFundingPage";
@@ -47,23 +49,13 @@ import AdminFinancePage from "./pages/AdminFinancePage";
 
 type AdminStatus = "checking" | "allowed" | "denied" | "error";
 
-/**
- * Allows visitors to explore the public marketplaces.
- * Signed-in users see the same pages inside their workspace.
- */
 function OptionalMarketplaceShell() {
   const { user } = useAuth();
-
   return user ? <AppShell /> : <Outlet />;
 }
 
-/**
- * Admin access is verified against the protected user_roles table.
- * Never grant admin access based only on an email address.
- */
 function AdminGate({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
-
   const [status, setStatus] = useState<AdminStatus>("checking");
   const [message, setMessage] = useState("");
 
@@ -99,9 +91,7 @@ function AdminGate({ children }: { children: ReactNode }) {
 
         if (error) throw error;
 
-        if (active) {
-          setStatus(data ? "allowed" : "denied");
-        }
+        if (active) setStatus(data ? "allowed" : "denied");
       } catch (error) {
         if (active) {
           setMessage(
@@ -175,9 +165,7 @@ function NotFoundPage() {
       <div className="not-found-mark">404</div>
       <span className="section-kicker">PAGE NOT FOUND</span>
       <h1>This page isn't available.</h1>
-      <p>
-        The page may have moved, or the address may be incorrect.
-      </p>
+      <p>The page may have moved, or the address may be incorrect.</p>
       <Link to="/" className="button button-primary">
         Return home
       </Link>
@@ -188,26 +176,25 @@ function NotFoundPage() {
 export default function App() {
   return (
     <Routes>
-      {/* Public landing page */}
       <Route path="/" element={<LandingPage />} />
 
-      {/* Authentication */}
       <Route path="/login" element={<SignInPage />} />
       <Route path="/register" element={<SignUpPage />} />
 
-      {/* Compatibility redirects */}
       <Route path="/signin" element={<Navigate to="/login" replace />} />
       <Route path="/signup" element={<Navigate to="/register" replace />} />
 
-      {/* Public marketplaces, optionally wrapped in the workspace */}
+      {/* Public marketplaces */}
       <Route element={<OptionalMarketplaceShell />}>
         <Route path="/naijafix" element={<NaijaFixPage />} />
+
         <Route
           path="/naijafix/service/:id"
           element={<ServiceDetailsPage />}
         />
 
         <Route path="/naijatrade" element={<NaijaTradePage />} />
+
         <Route
           path="/naijatrade/product/:id"
           element={<TradeProductDetailsPage />}
@@ -222,7 +209,6 @@ export default function App() {
           element={<CompleteProfilePage />}
         />
 
-        {/* Routes requiring completed onboarding */}
         <Route element={<OnboardingGuard />}>
           <Route element={<AppShell />}>
             <Route path="/account" element={<AccountPage />} />
@@ -245,15 +231,19 @@ export default function App() {
             />
 
             <Route path="/profile" element={<ProfilePage />} />
-
             <Route path="/inbox" element={<InboxPage />} />
+
+            {/* Individual live conversation */}
+            <Route
+              path="/messages/:id"
+              element={<MessagePage />}
+            />
 
             <Route
               path="/notifications"
               element={<NotificationsPage />}
             />
 
-            {/* Wallet and freelancer finance */}
             <Route
               path="/wallet/fund"
               element={<WalletFundingPage />}
@@ -264,7 +254,6 @@ export default function App() {
               element={<FreelancerPayoutPage />}
             />
 
-            {/* NaijaTrade checkout and order management */}
             <Route
               path="/naijatrade/checkout/:id"
               element={<TradeCheckoutPage />}
@@ -280,7 +269,6 @@ export default function App() {
               element={<TradeOrderDetailsPage />}
             />
 
-            {/* Seller centre */}
             <Route path="/seller/store" element={<TradeStorePage />} />
 
             <Route
@@ -290,7 +278,6 @@ export default function App() {
           </Route>
         </Route>
 
-        {/* Administrator routes */}
         <Route
           path="/admin"
           element={
@@ -310,7 +297,6 @@ export default function App() {
         />
       </Route>
 
-      {/* Unknown routes */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

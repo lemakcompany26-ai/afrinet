@@ -1,18 +1,27 @@
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { Save, UserRound, Camera, LoaderCircle } from "lucide-react";
 import { getMyProfile, saveMyProfile } from "../lib/social";
 import { uploadUserImage } from "../lib/uploads";
-import type { AccountType, UserProfile } from "../types/social";
+import type { UserProfile } from "../types/social";
+import NigeriaLocationFields, {
+  emptyNigeriaLocation,
+  type NigeriaLocationValue,
+} from "../components/NigeriaLocationFields";
 
-const accountTypes: AccountType[] = [
-  "customer", "professional", "seller", "business", "both",
-];
+type ProfileForm = Partial<UserProfile> & NigeriaLocationValue;
 
 export default function ProfilePage() {
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const [profile, setProfile] = useState<Partial<UserProfile>>({
+  const [profile, setProfile] = useState<ProfileForm>({
+    ...emptyNigeriaLocation,
     display_name: "",
     username: "",
     avatar_url: "",
@@ -32,10 +41,20 @@ export default function ProfilePage() {
 
     getMyProfile()
       .then((data) => {
-        if (active && data) {
-          setProfile(data);
-          setPreview(data.avatar_url || "");
-        }
+        if (!active || !data) return;
+
+        setProfile({
+          ...emptyNigeriaLocation,
+          ...data,
+          location_state: data.location_state || "",
+          location_lga: data.location_lga || "",
+          location_area: data.location_area || "",
+          street_address: data.street_address || "",
+          gps_latitude: data.gps_latitude ?? null,
+          gps_longitude: data.gps_longitude ?? null,
+        });
+
+        setPreview(data.avatar_url || "");
       })
       .catch((error) => {
         if (active) setMessage(error.message);
@@ -49,8 +68,20 @@ export default function ProfilePage() {
     };
   }, []);
 
-  function update(field: keyof UserProfile, value: string) {
+  function update(field: string, value: string) {
     setProfile((current) => ({ ...current, [field]: value }));
+  }
+
+  function updateLocation(value: NigeriaLocationValue) {
+    setProfile((current) => ({
+      ...current,
+      ...value,
+      location: [
+        value.location_area,
+        value.location_lga,
+        value.location_state,
+      ].filter(Boolean).join(", "),
+    }));
   }
 
   async function selectPhoto(event: ChangeEvent<HTMLInputElement>) {
@@ -67,7 +98,7 @@ export default function ProfilePage() {
       const url = await uploadUserImage(file, "avatars");
       setProfile((current) => ({ ...current, avatar_url: url }));
       setPreview(url);
-      setMessage("Profile photo uploaded. Save your profile to apply it.");
+      setMessage("Photo uploaded. Save your profile to apply it.");
     } catch (error) {
       setPreview(profile.avatar_url || "");
       setMessage(error instanceof Error ? error.message : "Photo upload failed.");
@@ -85,7 +116,7 @@ export default function ProfilePage() {
 
     try {
       await saveMyProfile(profile);
-      setMessage("Your profile has been saved.");
+      setMessage("Your profile and location have been saved.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to save profile.");
     } finally {
@@ -101,7 +132,7 @@ export default function ProfilePage() {
         <div>
           <span className="social-eyebrow">YOUR ACCOUNT</span>
           <h1>My profile</h1>
-          <p>Manage how people see you on AFRINET.</p>
+          <p>Manage your AFRINET identity and location.</p>
         </div>
         <UserRound size={30} />
       </div>
@@ -109,11 +140,9 @@ export default function ProfilePage() {
       <form className="social-form" onSubmit={submit}>
         <div className="profile-photo-upload">
           <div className="profile-photo-preview">
-            {preview ? (
-              <img src={preview} alt="Profile preview" />
-            ) : (
-              <UserRound size={38} />
-            )}
+            {preview
+              ? <img src={preview} alt="Profile preview" />
+              : <UserRound size={38} />}
             {uploading && (
               <span className="profile-upload-overlay">
                 <LoaderCircle className="upload-spinner" size={25} />
@@ -123,7 +152,7 @@ export default function ProfilePage() {
 
           <div>
             <strong>Profile photo</strong>
-            <p>Choose a photo from your device. JPG, PNG or WEBP, up to 8 MB.</p>
+            <p>Choose an image from your device.</p>
             <input
               ref={fileRef}
               type="file"
@@ -158,34 +187,20 @@ export default function ProfilePage() {
           <input
             value={profile.username || ""}
             onChange={(e) => update("username", e.target.value)}
-            placeholder="yourusername"
             maxLength={30}
           />
         </label>
 
-        <label>
-          Location
-          <input
-            value={profile.location || ""}
-            onChange={(e) => update("location", e.target.value)}
-            placeholder="City, State"
-            maxLength={180}
-          />
-        </label>
+        <div className="profile-role-display">
+          <span>Account type</span>
+          <strong>{profile.account_type || "customer"}</strong>
+          <small>Account type is managed by AFRINET account settings.</small>
+        </div>
 
-        <label>
-          Account type
-          <select
-            value={profile.account_type || "customer"}
-            onChange={(e) => update("account_type", e.target.value)}
-          >
-            {accountTypes.map((type) => (
-              <option value={type} key={type}>
-                {type.charAt(0).toUpperCase() + type.slice(1)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <NigeriaLocationFields
+          value={profile}
+          onChange={updateLocation}
+        />
 
         <label>
           About me
@@ -194,14 +209,20 @@ export default function ProfilePage() {
             onChange={(e) => update("bio", e.target.value)}
             maxLength={500}
             rows={4}
-            placeholder="Tell people a little about yourself or your business."
+            placeholder="Tell people about yourself or your business."
           />
         </label>
 
-        {message && <p className="social-message" role="status">{message}</p>}
+        {message && (
+          <p className="social-message" role="status">{message}</p>
+        )}
 
-        <button className="social-primary-button" disabled={saving || uploading}>
-          <Save size={17} /> {saving ? "Saving..." : "Save profile"}
+        <button
+          className="social-primary-button"
+          disabled={saving || uploading}
+        >
+          <Save size={17} />
+          {saving ? "Saving..." : "Save profile"}
         </button>
       </form>
     </section>

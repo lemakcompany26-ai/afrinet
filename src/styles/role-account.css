@@ -1,0 +1,64 @@
+
+.account-role-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 13px;
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  border-radius: 30px;
+  color: #bef264;
+  background: rgba(163, 230, 53, 0.08);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.account-setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+  cursor: pointer;
+}
+
+.account-setting-row span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+}
+
+.account-setting-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: #a3e635;
+  cursor: pointer;
+}
+
+.account-setting-select {
+  display: grid;
+  gap: 9px;
+  padding-top: 18px;
+  color: inherit;
+}
+
+.account-setting-select select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 10px;
+  color: inherit;
+  background: #17121f;
+}
+
+.account-role-label,
+.account-setting-row,
+.account-setting-select {
+  box-sizing: border-box;
+}
+
+@media (max-width: 600px) {
+  .account-setting-row {
+    align-items: flex-start;
+  }
+}

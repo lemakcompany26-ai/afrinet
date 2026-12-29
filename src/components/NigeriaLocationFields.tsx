@@ -1,11 +1,7 @@
 
-import { useEffect, useMemo, useState } from "react";
-import { MapPin, LocateFixed, LoaderCircle } from "lucide-react";
-import {
-  getNigeriaStates,
-  getLGAs,
-  getLgaSubAreas,
-} from "geo-ng";
+import { useEffect, useState } from "react";
+import { getNigeriaStates, getLGAs, getLgaSubAreas } from "geo-ng";
+import { MapPin, LocateFixed } from "lucide-react";
 
 export interface NigeriaLocationValue {
   location_state: string;
@@ -14,125 +10,94 @@ export interface NigeriaLocationValue {
   street_address: string;
   gps_latitude: number | null;
   gps_longitude: number | null;
+  location_sharing_enabled: boolean;
 }
 
 interface Props {
   value: NigeriaLocationValue;
   onChange: (value: NigeriaLocationValue) => void;
   required?: boolean;
-  showGps?: boolean;
 }
-
-const emptyLocation: NigeriaLocationValue = {
-  location_state: "",
-  location_lga: "",
-  location_area: "",
-  street_address: "",
-  gps_latitude: null,
-  gps_longitude: null,
-};
 
 export default function NigeriaLocationFields({
   value,
   onChange,
   required = true,
-  showGps = true,
 }: Props) {
-  const [gpsLoading, setGpsLoading] = useState(false);
+  const [states, setStates] = useState<{ code: string; name: string }[]>([]);
+  const [lgas, setLgas] = useState<string[]>([]);
+  const [areas, setAreas] = useState<string[]>([]);
+  const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsMessage, setGpsMessage] = useState("");
 
-  const states = useMemo(() => getNigeriaStates(), []);
-
-  const selectedState = states.find(
-    (state) => state.code === value.location_state
-  );
-
-  const lgas = useMemo(() => {
-    if (!value.location_state) return [];
-
-    return getLGAs(
-      value.location_state as Parameters<typeof getLGAs>[0]
-    );
-  }, [value.location_state]);
-
-  const areas = useMemo(() => {
-    if (!value.location_state || !value.location_lga) return [];
-
-    return getLgaSubAreas(
-      value.location_state as Parameters<typeof getLgaSubAreas>[0],
-      value.location_lga
-    ) || [];
-  }, [value.location_state, value.location_lga]);
+  useEffect(() => {
+    setStates(getNigeriaStates() as { code: string; name: string }[]);
+  }, []);
 
   useEffect(() => {
-    if (
-      value.location_lga &&
-      lgas.length &&
-      !lgas.includes(value.location_lga)
-    ) {
-      onChange({
-        ...value,
-        location_lga: "",
-        location_area: "",
-      });
-    }
-  }, [value.location_state]);
+    const selected = states.find(
+      (item) => item.name === value.location_state
+    );
 
-  function update(
-    field: keyof NigeriaLocationValue,
-    next: string | number | null
-  ) {
-    onChange({
-      ...value,
-      [field]: next,
-    });
-  }
-
-  function selectState(code: string) {
-    onChange({
-      ...value,
-      location_state: code,
-      location_lga: "",
-      location_area: "",
-    });
-  }
-
-  function selectLga(lga: string) {
-    onChange({
-      ...value,
-      location_lga: lga,
-      location_area: "",
-    });
-  }
-
-  function captureGps() {
-    setGpsMessage("");
-
-    if (!navigator.geolocation) {
-      setGpsMessage("GPS is not supported on this device.");
+    if (!selected) {
+      setLgas([]);
       return;
     }
 
-    setGpsLoading(true);
+    setLgas(getLGAs(selected.code) as string[]);
+  }, [states, value.location_state]);
+
+  useEffect(() => {
+    const selected = states.find(
+      (item) => item.name === value.location_state
+    );
+
+    if (!selected || !value.location_lga) {
+      setAreas([]);
+      return;
+    }
+
+    try {
+      setAreas(
+        getLgaSubAreas(selected.code, value.location_lga) as string[]
+      );
+    } catch {
+      setAreas([]);
+    }
+  }, [states, value.location_state, value.location_lga]);
+
+  function update(
+    changes: Partial<NigeriaLocationValue>
+  ) {
+    onChange({ ...value, ...changes });
+  }
+
+  function enableGps() {
+    setGpsMessage("");
+
+    if (!navigator.geolocation) {
+      setGpsMessage("GPS is not supported by this browser.");
+      return;
+    }
+
+    setGpsBusy(true);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        onChange({
-          ...value,
+        update({
           gps_latitude: position.coords.latitude,
           gps_longitude: position.coords.longitude,
+          location_sharing_enabled: true,
         });
-
-        setGpsMessage("Location coordinates captured.");
-        setGpsLoading(false);
+        setGpsMessage("GPS location saved successfully.");
+        setGpsBusy(false);
       },
       (error) => {
-        setGpsLoading(false);
-
+        setGpsBusy(false);
         setGpsMessage(
           error.code === error.PERMISSION_DENIED
-            ? "Allow location permission in your browser settings."
-            : "Could not capture your location. Try again."
+            ? "Please allow location permission in your device settings."
+            : "Unable to get your GPS location. Please try again."
         );
       },
       {
@@ -146,24 +111,30 @@ export default function NigeriaLocationFields({
   return (
     <section className="ng-location-fields">
       <div className="ng-location-heading">
-        <MapPin size={18} />
+        <MapPin size={19} />
         <div>
-          <strong>Location details</strong>
-          <span>Choose your Nigerian address</span>
+          <strong>Business location</strong>
+          <p>Help nearby customers discover your services or store.</p>
         </div>
       </div>
 
       <label>
         State
         <select
-          value={value.location_state}
-          onChange={(event) => selectState(event.target.value)}
           required={required}
+          value={value.location_state}
+          onChange={(event) =>
+            update({
+              location_state: event.target.value,
+              location_lga: "",
+              location_area: "",
+            })
+          }
         >
           <option value="">Select state</option>
-          {states.map((state) => (
-            <option key={state.code} value={state.code}>
-              {state.name}
+          {states.map((item) => (
+            <option key={item.code} value={item.name}>
+              {item.name}
             </option>
           ))}
         </select>
@@ -172,18 +143,19 @@ export default function NigeriaLocationFields({
       <label>
         Local Government Area
         <select
-          value={value.location_lga}
-          onChange={(event) => selectLga(event.target.value)}
-          disabled={!value.location_state}
           required={required}
+          disabled={!value.location_state}
+          value={value.location_lga}
+          onChange={(event) =>
+            update({
+              location_lga: event.target.value,
+              location_area: "",
+            })
+          }
         >
-          <option value="">
-            {value.location_state ? "Select LGA" : "Select a state first"}
-          </option>
-          {lgas.map((lga) => (
-            <option key={lga} value={lga}>
-              {lga}
-            </option>
+          <option value="">Select LGA</option>
+          {lgas.map((item) => (
+            <option key={item} value={item}>{item}</option>
           ))}
         </select>
       </label>
@@ -191,68 +163,75 @@ export default function NigeriaLocationFields({
       <label>
         Area / neighbourhood
         <input
-          list="ng-location-area-options"
           value={value.location_area}
-          onChange={(event) => update("location_area", event.target.value)}
-          placeholder="Choose or enter your area"
-          maxLength={120}
-          required={required}
-          disabled={!value.location_lga}
+          onChange={(event) =>
+            update({ location_area: event.target.value })
+          }
+          placeholder="e.g. Bodija, Challenge, Ring Road"
+          list="ng-location-areas"
         />
-
-        <datalist id="ng-location-area-options">
+        <datalist id="ng-location-areas">
           {areas.map((area) => (
             <option key={area} value={area} />
           ))}
         </datalist>
-
-        <small>
-          Select a suggested area or type your own neighbourhood.
-        </small>
+        <small>You can enter an area manually if it is not listed.</small>
       </label>
 
       <label>
-        Full street address
-        <textarea
-          value={value.street_address}
-          onChange={(event) => update("street_address", event.target.value)}
-          placeholder="House number, street, estate or landmark"
-          rows={3}
-          maxLength={300}
+        Street address
+        <input
           required={required}
+          value={value.street_address}
+          onChange={(event) =>
+            update({ street_address: event.target.value })
+          }
+          placeholder="Street, building or business address"
         />
       </label>
 
-      {showGps && (
-        <div className="ng-gps-panel">
-          <button
-            type="button"
-            className="ng-gps-button"
-            onClick={captureGps}
-            disabled={gpsLoading}
-          >
-            {gpsLoading ? (
-              <LoaderCircle size={16} className="ng-location-spinner" />
-            ) : (
-              <LocateFixed size={16} />
-            )}
-            {gpsLoading ? "Capturing location..." : "Use my current GPS location"}
-          </button>
-
-          {value.gps_latitude !== null &&
-            value.gps_longitude !== null && (
-              <span className="ng-gps-success">
-                GPS coordinates saved
-              </span>
-            )}
-
-          {gpsMessage && (
-            <small role="status">{gpsMessage}</small>
-          )}
+      <div className="ng-gps-panel">
+        <div>
+          <strong>Live GPS discovery</strong>
+          <p>
+            Allow AFRINET to use your device location so nearby customers
+            can find you by distance.
+          </p>
         </div>
-      )}
+
+        <button
+          type="button"
+          onClick={enableGps}
+          disabled={gpsBusy}
+        >
+          <LocateFixed size={17} />
+          {gpsBusy ? "Finding location..." : "Enable GPS"}
+        </button>
+
+        {value.location_sharing_enabled &&
+          value.gps_latitude !== null &&
+          value.gps_longitude !== null && (
+            <p className="ng-gps-success">GPS coordinates saved.</p>
+          )}
+
+        {gpsMessage && <p role="status">{gpsMessage}</p>}
+
+        <label className="ng-gps-toggle">
+          <input
+            type="checkbox"
+            checked={value.location_sharing_enabled}
+            onChange={(event) =>
+              update({
+                location_sharing_enabled: event.target.checked,
+                ...(!event.target.checked
+                  ? { gps_latitude: null, gps_longitude: null }
+                  : {}),
+              })
+            }
+          />
+          Allow customers to find me using GPS
+        </label>
+      </div>
     </section>
   );
 }
-
-export const emptyNigeriaLocation = emptyLocation;

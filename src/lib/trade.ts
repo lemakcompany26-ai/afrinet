@@ -57,9 +57,7 @@ export async function getTradeProducts(
 }
 
 /**
- * Single product retrieval.
- * Unapproved, inactive, or out-of-stock products
- * cannot be opened through this public function.
+ * Retrieve one publicly available product.
  */
 export async function getTradeProduct(
   id: string
@@ -122,7 +120,6 @@ export async function getMyTradeStore(): Promise<TradeStore | null> {
 
 /**
  * Create or update the signed-in seller's store.
- * New or changed store details must go through admin review.
  */
 export async function saveTradeStore(input: {
   store_name: string;
@@ -167,26 +164,49 @@ export async function saveTradeStore(input: {
  * Retrieve all products belonging to the signed-in seller,
  * including pending and rejected listings.
  */
+export async function getMyTradeProducts(): Promise<TradeProduct[]> {
+  const db = requireSupabase();
 
-const sellerIds = [
-  ...new Set((data ?? []).map((item: any) => item.seller_id)),
-];
+  const { data: auth, error: authError } =
+    await db.auth.getUser();
 
-const { data: profiles, error: profileError } = await db
-  .from("public_profile_cards")
-  .select("id,display_name,username,avatar_url,bio")
-  .in("id", sellerIds);
+  if (authError) throw authError;
 
-if (profileError) throw profileError;
+  if (!auth.user) {
+    throw new Error("Please sign in first.");
+  }
 
-const profileMap = new Map(
-  (profiles ?? []).map((profile: any) => [profile.id, profile])
-);
+  const { data, error } = await db
+    .from("trade_products")
+    .select("*")
+    .eq("seller_id", auth.user.id)
+    .order("created_at", { ascending: false });
 
-return (data ?? []).map((product: any) => ({
-  ...product,
-  seller_profile: profileMap.get(product.seller_id) ?? null,
-})) as TradeProduct[];
+  if (error) throw error;
+
+  if (!data?.length) {
+    return [];
+  }
+
+  const sellerIds = [
+    ...new Set(data.map((item: any) => item.seller_id)),
+  ];
+
+  const { data: profiles, error: profileError } = await db
+    .from("public_profile_cards")
+    .select("id,display_name,username,avatar_url,bio")
+    .in("id", sellerIds);
+
+  if (profileError) throw profileError;
+
+  const profileMap = new Map(
+    (profiles ?? []).map((profile: any) => [profile.id, profile])
+  );
+
+  return data.map((product: any) => ({
+    ...product,
+    seller_profile: profileMap.get(product.seller_id) ?? null,
+  })) as TradeProduct[];
 }
 
 /**
@@ -251,8 +271,6 @@ export async function createTradeProduct(input: {
 
 /**
  * Update a seller's product.
- * The database review trigger should return edited listings
- * to pending/inactive until they are reviewed again.
  */
 export async function updateTradeProduct(
   id: string,
@@ -291,7 +309,7 @@ export async function updateTradeProduct(
 /**
  * Create a trade order and its item.
  *
- * This function creates an order record only.
+ * This creates an order record only.
  * It does not debit a wallet or create escrow.
  */
 export async function placeTradeOrder(
@@ -400,6 +418,9 @@ export async function getTradeOrders(): Promise<TradeOrder[]> {
   return (data ?? []) as TradeOrder[];
 }
 
+/**
+ * Retrieve one order.
+ */
 export async function getTradeOrder(
   id: string
 ): Promise<TradeOrder> {
@@ -420,6 +441,9 @@ export async function getTradeOrder(
   return data as TradeOrder;
 }
 
+/**
+ * Update an order's status.
+ */
 export async function updateTradeOrderStatus(
   id: string,
   status: TradeOrder["status"]
@@ -442,6 +466,9 @@ export async function updateTradeOrderStatus(
   return data as TradeOrder;
 }
 
+/**
+ * Retrieve an approved seller storefront and its public products.
+ */
 export async function getTradeSeller(
   sellerId: string
 ): Promise<TradeStore> {
@@ -456,7 +483,10 @@ export async function getTradeSeller(
     .single();
 
   if (storeError) throw storeError;
-  if (!store) throw new Error("Seller storefront unavailable.");
+
+  if (!store) {
+    throw new Error("Seller storefront unavailable.");
+  }
 
   const [profileResult, productsResult] = await Promise.all([
     db

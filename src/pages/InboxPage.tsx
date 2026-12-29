@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
@@ -45,7 +46,7 @@ export default function InboxPage() {
                 : conversation.participant_a;
 
             const [profileResult, messages] = await Promise.all([
-              supabase!
+              supabase
                 .from("public_profile_cards")
                 .select("id,display_name,username,avatar_url,account_role")
                 .eq("id", otherId)
@@ -66,9 +67,7 @@ export default function InboxPage() {
         if (active) setItems(results);
       } catch (err) {
         if (active) {
-          setError(
-            err instanceof Error ? err.message : "Unable to load inbox."
-          );
+          setError(err instanceof Error ? err.message : "Unable to load inbox.");
         }
       } finally {
         if (active) setLoading(false);
@@ -76,15 +75,10 @@ export default function InboxPage() {
     }
 
     void load();
-
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
-  if (loading) {
-    return <div className="social-page">Loading your inbox...</div>;
-  }
+  if (loading) return <div className="social-page">Loading your inbox...</div>;
 
   return (
     <section className="social-page">
@@ -103,13 +97,8 @@ export default function InboxPage() {
         <div className="social-empty">
           <MessageCircle size={35} />
           <h3>No conversations yet</h3>
-          <p>
-            When you contact someone on AFRINET, your conversation will appear
-            here.
-          </p>
-          <Link to="/naijafix" className="primary-action">
-            Find professionals
-          </Link>
+          <p>When you contact someone on AFRINET, your conversation will appear here.</p>
+          <Link to="/naijafix" className="primary-action">Find professionals</Link>
         </div>
       ) : (
         <div className="social-inbox-list">
@@ -122,19 +111,15 @@ export default function InboxPage() {
               <OnlineAvatar
                 userId={person?.id}
                 avatarUrl={person?.avatar_url}
-                name={person?.display_name}
+                displayName={person?.display_name}
                 size={48}
               />
-
               <div className="social-inbox-copy">
                 <strong>{person?.display_name || "AFRINET user"}</strong>
                 <p>{latest?.body || "Start your conversation"}</p>
               </div>
-
               <span className="social-inbox-date">
-                {latest
-                  ? new Date(latest.created_at).toLocaleDateString()
-                  : ""}
+                {latest ? new Date(latest.created_at).toLocaleDateString() : ""}
               </span>
             </Link>
           ))}

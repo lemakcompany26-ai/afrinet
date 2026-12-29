@@ -35,6 +35,7 @@ import TradeOrdersPage from "./pages/TradeOrdersPage";
 import TradeOrderDetailsPage from "./pages/TradeOrderDetailsPage";
 import TradeStorePage from "./pages/TradeStorePage";
 import TradeSellerProductsPage from "./pages/TradeSellerProductsPage";
+import TradeSellerStorefrontPage from "./pages/TradeSellerStorefrontPage";
 
 import ProfilePage from "./pages/ProfilePage";
 import InboxPage from "./pages/InboxPage";
@@ -219,6 +220,11 @@ export default function App() {
           path="/naijatrade/product/:id"
           element={<TradeProductDetailsPage />}
         />
+        
+        <Route
+  path="/naijatrade/seller/:sellerId"
+  element={<TradeSellerStorefrontPage />}
+/>
       </Route>
 
       {/* Authenticated routes */}

@@ -24,6 +24,10 @@ export interface TradeStore {
     bio?: string | null;
     location?: string | null;
     availability_status?: string | null;
+    location_state?: string | null;
+location_lga?: string | null;
+location_area?: string | null;
+street_address?: string | null;
   } | null;
   products?: TradeProduct[];
 }

@@ -3169,3 +3169,243 @@ h4 {
     grid-template-columns: repeat(3,minmax(0,1fr));
   }
 }
+
+/* NAIJAFIX PROFESSIONAL PROFILE */
+
+.professional-profile-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px;
+  margin: 20px 0 26px;
+  border: 1px solid rgba(167, 117, 255, .22);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(124, 58, 237, .2), transparent 42%),
+    linear-gradient(135deg, #1b102c, #100b19);
+}
+
+.professional-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.professional-profile-name h1 {
+  margin: 7px 0;
+  color: #fff;
+  font-size: clamp(24px, 4vw, 36px);
+}
+
+.professional-profile-name > p {
+  margin: 0;
+  color: #b9a9ce;
+}
+
+.professional-profile-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  color: #cbbde0;
+  font-size: 13px;
+}
+
+.professional-profile-status > span:first-child {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #89909c;
+}
+
+.professional-profile-status > span:first-child.online {
+  background: #27e879;
+  box-shadow: 0 0 12px rgba(39, 232, 121, .8);
+}
+
+.professional-profile-status > span:first-child.offline {
+  background: #89909c;
+}
+
+.professional-profile-status svg {
+  color: #9d78ff;
+}
+
+.professional-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.professional-profile-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 310px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.professional-profile-sidebar,
+.professional-profile-content {
+  min-width: 0;
+}
+
+.professional-info-panel,
+.professional-contact-panel {
+  padding: 22px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(167, 117, 255, .16);
+  border-radius: 19px;
+  background: #171020;
+}
+
+.professional-info-panel h2,
+.professional-contact-panel h3 {
+  margin: 10px 0 14px;
+  color: #fff;
+}
+
+.professional-bio {
+  color: #b9adc9;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.professional-info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 13px 0;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  color: #d8cde5;
+  font-size: 14px;
+}
+
+.professional-info-row svg {
+  flex: 0 0 auto;
+  color: #a77aff;
+}
+
+.professional-contact-panel p {
+  color: #b9adc9;
+  line-height: 1.6;
+}
+
+.professional-services-section,
+.professional-portfolio-section {
+  padding: 22px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(167, 117, 255, .15);
+  border-radius: 20px;
+  background: #15101d;
+}
+
+.professional-hire-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px;
+  padding: 11px;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #7c3aed, #a855f7);
+  color: white;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.professional-portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.professional-portfolio-grid a {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border: 1px solid rgba(167, 117, 255, .2);
+  border-radius: 15px;
+  background: #21172d;
+}
+
+.professional-portfolio-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .25s ease;
+}
+
+.professional-portfolio-grid a:hover img {
+  transform: scale(1.05);
+}
+
+.fix-provider-profile-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  color: inherit;
+  text-decoration: none;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+}
+
+.fix-provider-profile-link > svg:last-child {
+  margin-left: auto;
+  color: #a77aff;
+}
+
+.fix-provider-profile-link .fix-provider-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fix-provider-profile-link .fix-provider-identity strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+}
+
+.fix-provider-profile-link .fix-provider-identity strong svg {
+  color: #a77aff;
+}
+
+.fix-provider-profile-link .fix-provider-identity > span {
+  color: #b9a9ce;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .professional-profile-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 19px;
+  }
+
+  .professional-profile-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .professional-profile-actions {
+    width: 100%;
+  }
+
+  .professional-profile-actions > * {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .professional-profile-identity {
+    align-items: flex-start;
+  }
+
+  .professional-portfolio-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

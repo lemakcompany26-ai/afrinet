@@ -1,9 +1,10 @@
+
 export type AccountType =
-  | 'customer'
-  | 'professional'
-  | 'seller'
-  | 'business'
-  | 'both';
+  | "customer"
+  | "professional"
+  | "seller"
+  | "business"
+  | "both";
 
 export interface UserProfile {
   id: string;
@@ -28,6 +29,13 @@ export interface Conversation {
   updated_at: string;
 }
 
+export type MessageType =
+  | "text"
+  | "image"
+  | "video"
+  | "audio"
+  | "voice";
+
 export interface ChatMessage {
   id: string;
   conversation_id: string;
@@ -35,6 +43,13 @@ export interface ChatMessage {
   body: string;
   created_at: string;
   read_at: string | null;
+
+  message_type?: MessageType;
+  media_url?: string | null;
+  media_name?: string | null;
+  media_mime_type?: string | null;
+  media_size_bytes?: number | null;
+  duration_seconds?: number | null;
 }
 
 export interface AppNotification {

@@ -1,6 +1,10 @@
 
 import { useEffect, useState } from "react";
-import { getNigeriaStates, getLGAs, getLgaSubAreas } from "geo-ng";
+import {
+  getNigeriaStates,
+  getLGAs,
+  getLgaSubAreas,
+} from "geo-ng";
 import { MapPin, LocateFixed } from "lucide-react";
 
 export interface NigeriaLocationValue {
@@ -13,6 +17,16 @@ export interface NigeriaLocationValue {
   location_sharing_enabled: boolean;
 }
 
+export const emptyNigeriaLocation: NigeriaLocationValue = {
+  location_state: "",
+  location_lga: "",
+  location_area: "",
+  street_address: "",
+  gps_latitude: null,
+  gps_longitude: null,
+  location_sharing_enabled: false,
+};
+
 interface Props {
   value: NigeriaLocationValue;
   onChange: (value: NigeriaLocationValue) => void;
@@ -24,14 +38,18 @@ export default function NigeriaLocationFields({
   onChange,
   required = true,
 }: Props) {
-  const [states, setStates] = useState<{ code: string; name: string }[]>([]);
+  const [states, setStates] = useState<
+    { code: string; name: string }[]
+  >([]);
   const [lgas, setLgas] = useState<string[]>([]);
   const [areas, setAreas] = useState<string[]>([]);
   const [gpsBusy, setGpsBusy] = useState(false);
   const [gpsMessage, setGpsMessage] = useState("");
 
   useEffect(() => {
-    setStates(getNigeriaStates() as { code: string; name: string }[]);
+    setStates(
+      getNigeriaStates() as { code: string; name: string }[]
+    );
   }, []);
 
   useEffect(() => {
@@ -44,7 +62,11 @@ export default function NigeriaLocationFields({
       return;
     }
 
-    setLgas(getLGAs(selected.code) as string[]);
+    setLgas(
+      getLGAs(
+        selected.code as Parameters<typeof getLGAs>[0]
+      ) as string[]
+    );
   }, [states, value.location_state]);
 
   useEffect(() => {
@@ -59,16 +81,17 @@ export default function NigeriaLocationFields({
 
     try {
       setAreas(
-        getLgaSubAreas(selected.code, value.location_lga) as string[]
+        getLgaSubAreas(
+          selected.code as Parameters<typeof getLgaSubAreas>[0],
+          value.location_lga
+        ) as string[]
       );
     } catch {
       setAreas([]);
     }
   }, [states, value.location_state, value.location_lga]);
 
-  function update(
-    changes: Partial<NigeriaLocationValue>
-  ) {
+  function update(changes: Partial<NigeriaLocationValue>) {
     onChange({ ...value, ...changes });
   }
 
@@ -89,6 +112,7 @@ export default function NigeriaLocationFields({
           gps_longitude: position.coords.longitude,
           location_sharing_enabled: true,
         });
+
         setGpsMessage("GPS location saved successfully.");
         setGpsBusy(false);
       },
@@ -114,7 +138,9 @@ export default function NigeriaLocationFields({
         <MapPin size={19} />
         <div>
           <strong>Business location</strong>
-          <p>Help nearby customers discover your services or store.</p>
+          <p>
+            Help nearby customers discover your services or store.
+          </p>
         </div>
       </div>
 
@@ -155,7 +181,9 @@ export default function NigeriaLocationFields({
         >
           <option value="">Select LGA</option>
           {lgas.map((item) => (
-            <option key={item} value={item}>{item}</option>
+            <option key={item} value={item}>
+              {item}
+            </option>
           ))}
         </select>
       </label>
@@ -175,7 +203,9 @@ export default function NigeriaLocationFields({
             <option key={area} value={area} />
           ))}
         </datalist>
-        <small>You can enter an area manually if it is not listed.</small>
+        <small>
+          You can enter an area manually if it is not listed.
+        </small>
       </label>
 
       <label>
@@ -194,8 +224,8 @@ export default function NigeriaLocationFields({
         <div>
           <strong>Live GPS discovery</strong>
           <p>
-            Allow AFRINET to use your device location so nearby customers
-            can find you by distance.
+            Allow AFRINET to use your device location so nearby
+            customers can find you by distance.
           </p>
         </div>
 
@@ -211,7 +241,9 @@ export default function NigeriaLocationFields({
         {value.location_sharing_enabled &&
           value.gps_latitude !== null &&
           value.gps_longitude !== null && (
-            <p className="ng-gps-success">GPS coordinates saved.</p>
+            <p className="ng-gps-success">
+              GPS coordinates saved.
+            </p>
           )}
 
         {gpsMessage && <p role="status">{gpsMessage}</p>}
@@ -224,7 +256,10 @@ export default function NigeriaLocationFields({
               update({
                 location_sharing_enabled: event.target.checked,
                 ...(!event.target.checked
-                  ? { gps_latitude: null, gps_longitude: null }
+                  ? {
+                      gps_latitude: null,
+                      gps_longitude: null,
+                    }
                   : {}),
               })
             }

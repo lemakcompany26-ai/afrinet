@@ -39,8 +39,7 @@ async function attachProfessionalProfiles(services: FixService[]): Promise<FixSe
       ...service,
       provider_name: profile?.display_name || "AFRINET professional",
       provider_avatar: profile?.avatar_url ?? null,
-      provider_username: profile?.username ?? null,
-    };
+      provider_username: profile?.username ?? null, 
   });
 }
 
@@ -180,6 +179,11 @@ export async function updateFixService(
     gps_longitude: updates.gps_longitude,
     service_radius_km: updates.service_radius_km,
     availability_status: updates.availability_status,
+    location_state: updates.location_state,
+location_lga: updates.location_lga,
+location_area: updates.location_area,
+street_address: updates.street_address,
+location_sharing_enabled: updates.location_sharing_enabled,
   };
 
   const clean = Object.fromEntries(

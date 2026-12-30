@@ -1,3 +1,4 @@
+
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Link,
@@ -18,6 +19,7 @@ import AppShell from "./components/AppShell";
 import LandingPage from "./pages/LandingPage";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
+import AuthCallbackPage from "./pages/AuthCallbackPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import CompleteProfilePage from "./pages/CompleteProfilePage";
 
@@ -106,7 +108,6 @@ function AdminGate({ children }: { children: ReactNode }) {
               ? error.message
               : "Administrator verification failed."
           );
-
           setStatus("error");
         }
       }
@@ -137,11 +138,8 @@ function AdminGate({ children }: { children: ReactNode }) {
       <main className="auth-page">
         <section className="auth-card">
           <div className="auth-brand-mark">A</div>
-
           <h1>Administrator verification failed</h1>
-
           <p className="auth-description">{message}</p>
-
           <Link to="/account" className="button button-primary">
             Return to AFRINET
           </Link>
@@ -174,13 +172,9 @@ function NotFoundPage() {
   return (
     <main className="not-found-page">
       <div className="not-found-mark">404</div>
-
       <span className="section-kicker">PAGE NOT FOUND</span>
-
       <h1>This page isn't available.</h1>
-
       <p>The page may have moved, or the address may be incorrect.</p>
-
       <Link to="/" className="button button-primary">
         Return home
       </Link>
@@ -195,6 +189,12 @@ export default function App() {
 
       <Route path="/login" element={<SignInPage />} />
       <Route path="/register" element={<SignUpPage />} />
+
+      {/* Supabase email verification callback */}
+      <Route
+        path="/auth/callback"
+        element={<AuthCallbackPage />}
+      />
 
       <Route
         path="/signin"
@@ -214,11 +214,11 @@ export default function App() {
           path="/naijafix/service/:id"
           element={<ServiceDetailsPage />}
         />
-        
+
         <Route
-  path="/naijafix/professional/:professionalId"
-  element={<ProfessionalProfilePage />}
-/>
+          path="/naijafix/professional/:professionalId"
+          element={<ProfessionalProfilePage />}
+        />
 
         <Route path="/naijatrade" element={<NaijaTradePage />} />
 
@@ -226,11 +226,11 @@ export default function App() {
           path="/naijatrade/product/:id"
           element={<TradeProductDetailsPage />}
         />
-        
+
         <Route
-  path="/naijatrade/seller/:sellerId"
-  element={<TradeSellerStorefrontPage />}
-/>
+          path="/naijatrade/seller/:sellerId"
+          element={<TradeSellerStorefrontPage />}
+        />
       </Route>
 
       {/* Authenticated routes */}
@@ -246,19 +246,16 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route path="/account" element={<AccountPage />} />
 
-            {/* AFRINET fintech dashboard */}
             <Route
               path="/wallet"
               element={<WalletDashboardPage />}
             />
 
-            {/* Existing funding page */}
             <Route
               path="/wallet/fund"
               element={<WalletFundingPage />}
             />
 
-            {/* Existing professional and seller payout page */}
             <Route
               path="/freelancer/payout"
               element={<FreelancerPayoutPage />}

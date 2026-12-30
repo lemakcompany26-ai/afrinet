@@ -13,9 +13,12 @@ import type {
  * Only approved, active products belonging to approved,
  * active stores with available stock are returned.
  */
+
 export async function getTradeProducts(
   search = "",
-  category = ""
+  category = "",
+  state = "",
+  lga = ""
 ): Promise<TradeProduct[]> {
   const db = requireSupabase();
 
@@ -26,6 +29,13 @@ export async function getTradeProducts(
       trade_stores!inner (
         store_name,
         location,
+        location_state,
+        location_lga,
+        location_area,
+        street_address,
+        gps_latitude,
+        gps_longitude,
+        location_sharing_enabled,
         is_active,
         verification_status
       )
@@ -43,14 +53,15 @@ export async function getTradeProducts(
 
   if (search.trim()) {
     const term = search.trim().replace(/[,%()]/g, "");
-
     query = query.or(
       `title.ilike.%${term}%,description.ilike.%${term}%`
     );
   }
 
-  const { data, error } = await query.limit(100);
+  if (state) query = query.eq("trade_stores.location_state", state);
+  if (lga) query = query.eq("trade_stores.location_lga", lga);
 
+  const { data, error } = await query.limit(100);
   if (error) throw error;
 
   return (data ?? []) as TradeProduct[];

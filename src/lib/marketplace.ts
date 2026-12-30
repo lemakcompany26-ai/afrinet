@@ -7,7 +7,9 @@ import type {
 } from "../types/marketplace";
 
 function client() {
-  if (!supabase) throw new Error("AFRINET is not connected to Supabase.");
+  if (!supabase) {
+    throw new Error("AFRINET is not connected to Supabase.");
+  }
   return supabase;
 }
 
@@ -18,10 +20,15 @@ type PublicProfessional = {
   avatar_url: string | null;
 };
 
-async function attachProfessionalProfiles(services: FixService[]): Promise<FixService[]> {
+async function attachProfessionalProfiles(
+  services: FixService[]
+): Promise<FixService[]> {
   if (services.length === 0) return [];
 
-  const providerIds = [...new Set(services.map((service) => service.provider_id))];
+  const providerIds = [
+    ...new Set(services.map((service) => service.provider_id)),
+  ];
+
   const { data, error } = await client()
     .from("public_profile_cards")
     .select("id,display_name,username,avatar_url")
@@ -30,16 +37,22 @@ async function attachProfessionalProfiles(services: FixService[]): Promise<FixSe
   if (error) throw error;
 
   const profiles = new Map<string, PublicProfessional>(
-    ((data ?? []) as PublicProfessional[]).map((profile) => [profile.id, profile])
+    ((data ?? []) as PublicProfessional[]).map((profile) => [
+      profile.id,
+      profile,
+    ])
   );
 
   return services.map((service) => {
     const profile = profiles.get(service.provider_id);
+
     return {
       ...service,
-      provider_name: profile?.display_name || "AFRINET professional",
+      provider_name:
+        profile?.display_name || "AFRINET professional",
       provider_avatar: profile?.avatar_url ?? null,
-      provider_username: profile?.username ?? null, 
+      provider_username: profile?.username ?? null,
+    };
   });
 }
 
@@ -73,16 +86,26 @@ export async function getFixServices(
     query = query.ilike("category", selectedCategory);
   }
 
-  if (state) query = query.eq("location_state", state);
-  if (lga) query = query.eq("location_lga", lga);
+  if (state) {
+    query = query.eq("location_state", state);
+  }
+
+  if (lga) {
+    query = query.eq("location_lga", lga);
+  }
 
   const { data, error } = await query.limit(60);
+
   if (error) throw error;
 
-  return attachProfessionalProfiles((data ?? []) as FixService[]);
+  return attachProfessionalProfiles(
+    (data ?? []) as FixService[]
+  );
 }
 
-export async function getFixService(id: string): Promise<FixService | null> {
+export async function getFixService(
+  id: string
+): Promise<FixService | null> {
   const { data, error } = await client()
     .from("fix_services")
     .select("*")
@@ -94,27 +117,45 @@ export async function getFixService(id: string): Promise<FixService | null> {
   if (error) throw error;
   if (!data) return null;
 
-  const results = await attachProfessionalProfiles([data as FixService]);
+  const results = await attachProfessionalProfiles([
+    data as FixService,
+  ]);
+
   return results[0] ?? null;
 }
 
-export async function createFixBooking(input: CreateBookingInput): Promise<FixBooking> {
-  const { data: authData, error: authError } = await client().auth.getUser();
-  if (authError || !authData.user) throw new Error("Please sign in before making a booking.");
+export async function createFixBooking(
+  input: CreateBookingInput
+): Promise<FixBooking> {
+  const { data: authData, error: authError } =
+    await client().auth.getUser();
+
+  if (authError || !authData.user) {
+    throw new Error("Please sign in before making a booking.");
+  }
 
   const { data, error } = await client()
     .from("fix_bookings")
-    .insert({ ...input, customer_id: authData.user.id, status: "pending" })
+    .insert({
+      ...input,
+      customer_id: authData.user.id,
+      status: "pending",
+    })
     .select()
     .single();
 
   if (error) throw error;
+
   return data as FixBooking;
 }
 
 export async function getMyBookings(): Promise<FixBooking[]> {
-  const { data: authData, error: authError } = await client().auth.getUser();
-  if (authError || !authData.user) throw new Error("Please sign in to view your bookings.");
+  const { data: authData, error: authError } =
+    await client().auth.getUser();
+
+  if (authError || !authData.user) {
+    throw new Error("Please sign in to view your bookings.");
+  }
 
   const { data, error } = await client()
     .from("fix_bookings")
@@ -123,12 +164,17 @@ export async function getMyBookings(): Promise<FixBooking[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
+
   return (data ?? []) as FixBooking[];
 }
 
 export async function getMyProfessionalServices(): Promise<FixService[]> {
-  const { data: authData, error: authError } = await client().auth.getUser();
-  if (authError || !authData.user) throw new Error("Please sign in to manage your services.");
+  const { data: authData, error: authError } =
+    await client().auth.getUser();
+
+  if (authError || !authData.user) {
+    throw new Error("Please sign in to manage your services.");
+  }
 
   const { data, error } = await client()
     .from("fix_services")
@@ -137,6 +183,7 @@ export async function getMyProfessionalServices(): Promise<FixService[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
+
   return (data ?? []) as FixService[];
 }
 
@@ -152,8 +199,12 @@ export async function createFixService(
     | "provider_username"
   >
 ): Promise<FixService> {
-  const { data: authData, error: authError } = await client().auth.getUser();
-  if (authError || !authData.user) throw new Error("Please sign in to publish a service.");
+  const { data: authData, error: authError } =
+    await client().auth.getUser();
+
+  if (authError || !authData.user) {
+    throw new Error("Please sign in to publish a service.");
+  }
 
   const { data, error } = await client()
     .from("fix_services")
@@ -167,6 +218,7 @@ export async function createFixService(
     .single();
 
   if (error) throw error;
+
   return data as FixService;
 }
 
@@ -188,14 +240,16 @@ export async function updateFixService(
     service_radius_km: updates.service_radius_km,
     availability_status: updates.availability_status,
     location_state: updates.location_state,
-location_lga: updates.location_lga,
-location_area: updates.location_area,
-street_address: updates.street_address,
-location_sharing_enabled: updates.location_sharing_enabled,
+    location_lga: updates.location_lga,
+    location_area: updates.location_area,
+    street_address: updates.street_address,
+    location_sharing_enabled: updates.location_sharing_enabled,
   };
 
   const clean = Object.fromEntries(
-    Object.entries(allowed).filter(([, value]) => value !== undefined)
+    Object.entries(allowed).filter(
+      ([, value]) => value !== undefined
+    )
   );
 
   const { data, error } = await client()
@@ -206,6 +260,7 @@ location_sharing_enabled: updates.location_sharing_enabled,
     .single();
 
   if (error) throw error;
+
   return data as FixService;
 }
 
@@ -221,12 +276,17 @@ export async function updateBookingStatus(
     .single();
 
   if (error) throw error;
+
   return data as FixBooking;
 }
 
 export async function getProviderBookings(): Promise<FixBooking[]> {
-  const { data: authData, error: authError } = await client().auth.getUser();
-  if (authError || !authData.user) throw new Error("Please sign in to view your job requests.");
+  const { data: authData, error: authError } =
+    await client().auth.getUser();
+
+  if (authError || !authData.user) {
+    throw new Error("Please sign in to view your job requests.");
+  }
 
   const { data, error } = await client()
     .from("fix_bookings")
@@ -235,5 +295,6 @@ export async function getProviderBookings(): Promise<FixBooking[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
+
   return (data ?? []) as FixBooking[];
 }

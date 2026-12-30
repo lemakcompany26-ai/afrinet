@@ -45,7 +45,9 @@ async function attachProfessionalProfiles(services: FixService[]): Promise<FixSe
 
 export async function getFixServices(
   search = "",
-  category = ""
+  category = "",
+  state = "",
+  lga = ""
 ): Promise<FixService[]> {
   let query = client()
     .from("fix_services")
@@ -63,10 +65,16 @@ export async function getFixServices(
     );
   }
 
-  if (selectedCategory && selectedCategory.toLowerCase() !== "all services" &&
-      selectedCategory.toLowerCase() !== "all") {
+  if (
+    selectedCategory &&
+    selectedCategory.toLowerCase() !== "all services" &&
+    selectedCategory.toLowerCase() !== "all"
+  ) {
     query = query.ilike("category", selectedCategory);
   }
+
+  if (state) query = query.eq("location_state", state);
+  if (lga) query = query.eq("location_lga", lga);
 
   const { data, error } = await query.limit(60);
   if (error) throw error;

@@ -7,19 +7,35 @@ interface Props {
   onChange: (state: string, lga: string) => void;
 }
 
-export default function NigeriaMarketplaceFilter({ onChange }: Props) {
-  const [states, setStates] = useState<{ code: string; name: string }[]>([]);
+export default function NigeriaMarketplaceFilter({
+  onChange,
+}: Props) {
+  const [states, setStates] = useState<
+    { code: string; name: string }[]
+  >([]);
   const [lgas, setLgas] = useState<string[]>([]);
   const [state, setState] = useState("");
   const [lga, setLga] = useState("");
 
   useEffect(() => {
-    setStates(getNigeriaStates() as { code: string; name: string }[]);
+    setStates(
+      getNigeriaStates() as { code: string; name: string }[]
+    );
   }, []);
 
   useEffect(() => {
-    const selected = states.find((item) => item.name === state);
-    setLgas(selected ? getLGAs(selected.code) as string[] : []);
+    const selected = states.find(
+      (item) => item.name === state
+    );
+
+    setLgas(
+      selected
+        ? (getLGAs(
+            selected.code as Parameters<typeof getLGAs>[0]
+          ) as string[])
+        : []
+    );
+
     setLga("");
     onChange(state, "");
   }, [state, states]);
@@ -32,6 +48,7 @@ export default function NigeriaMarketplaceFilter({ onChange }: Props) {
   function clear() {
     setState("");
     setLga("");
+    setLgas([]);
     onChange("", "");
   }
 
@@ -63,13 +80,16 @@ export default function NigeriaMarketplaceFilter({ onChange }: Props) {
       >
         <option value="">All LGAs in selected state</option>
         {lgas.map((item) => (
-          <option key={item} value={item}>{item}</option>
+          <option key={item} value={item}>
+            {item}
+          </option>
         ))}
       </select>
 
       {(state || lga) && (
         <button type="button" onClick={clear}>
-          <X size={14} /> Clear location
+          <X size={14} />
+          Clear location
         </button>
       )}
     </div>

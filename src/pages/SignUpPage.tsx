@@ -22,31 +22,48 @@ import {
   validatePassword,
   validateUsername,
 } from "../lib/validators";
-import type { AccountRole } from "../types/auth";
-import type { JoinReason, PreRegistrationAnswers, UserRole } from "../types/onboarding";
 
-const roleDetails: Record<AccountRole, { title: string; description: string; joinReason: JoinReason; userRole: UserRole }> = {
+import type { AccountRole } from "../types/auth";
+import type {
+  JoinReason,
+  PreRegistrationAnswers,
+  UserRole,
+} from "../types/onboarding";
+
+const roleDetails: Record<
+  AccountRole,
+  {
+    title: string;
+    description: string;
+    joinReason: JoinReason;
+    userRole: UserRole;
+  }
+> = {
   customer: {
     title: "Customer account",
-    description: "Discover services and products, contact providers and manage purchases.",
+    description:
+      "Discover services and products, contact providers and manage purchases.",
     joinReason: "find_professional",
     userRole: "customer",
   },
   professional: {
     title: "Work professional account",
-    description: "Build your work profile, showcase your skills and receive job requests.",
+    description:
+      "Build your work profile, showcase your skills and receive job requests.",
     joinReason: "offer_services",
     userRole: "professional",
   },
   seller: {
     title: "Seller / business account",
-    description: "Create your store, publish products and manage customer orders.",
+    description:
+      "Create your store, publish products and manage customer orders.",
     joinReason: "sell_products",
     userRole: "business_owner",
   },
   both: {
     title: "Combined account",
-    description: "Use AFRINET as both a seller and a work professional.",
+    description:
+      "Use AFRINET as both a seller and a work professional.",
     joinReason: "grow_business",
     userRole: "multiple_roles",
   },
@@ -58,8 +75,11 @@ export default function SignUpPage() {
   const [searchParams] = useSearchParams();
 
   const rawRole = searchParams.get("role");
+
   const accountRole: AccountRole =
-    rawRole === "professional" || rawRole === "seller" || rawRole === "both"
+    rawRole === "professional" ||
+    rawRole === "seller" ||
+    rawRole === "both"
       ? rawRole
       : "customer";
 
@@ -70,16 +90,25 @@ export default function SignUpPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [joinReason, setJoinReason] = useState<JoinReason>(role.joinReason);
-  const [userRole, setUserRole] = useState<UserRole>(role.userRole);
+
+  const [joinReason, setJoinReason] = useState<JoinReason>(
+    role.joinReason
+  );
+
+  const [userRole, setUserRole] = useState<UserRole>(
+    role.userRole
+  );
+
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     setError("");
     setMessage("");
 
@@ -117,13 +146,19 @@ export default function SignUpPage() {
       );
 
       if (result.needsEmailConfirmation) {
-        setMessage("Your AFRINET account has been created. Check your email and verify your address before signing in.");
+        setMessage(
+          "Your AFRINET account has been created. Check your email and verify your address. After verification, AFRINET will open the correct dashboard for your account type."
+        );
         return;
       }
 
       navigate("/complete-profile", { replace: true });
     } catch (err) {
-      setError(readableAuthError(err instanceof Error ? err.message : ""));
+      setError(
+        readableAuthError(
+          err instanceof Error ? err.message : ""
+        )
+      );
     } finally {
       setBusy(false);
     }
@@ -133,16 +168,22 @@ export default function SignUpPage() {
     <main className="auth-page">
       <section className="auth-card auth-card-wide">
         <Link to="/join" className="auth-back">
-          <ArrowLeft size={17} /> Change account type
+          <ArrowLeft size={17} />
+          Change account type
         </Link>
 
         <div className="auth-brand-mark">A</div>
-        <span className="section-kicker">CREATE YOUR AFRINET ACCOUNT</span>
+
+        <span className="section-kicker">
+          CREATE YOUR AFRINET ACCOUNT
+        </span>
+
         <h1>{role.title}</h1>
         <p className="auth-description">{role.description}</p>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <label htmlFor="signup-name">Full name</label>
+
           <div className="auth-input-wrap">
             <UserRound size={17} />
             <input
@@ -158,6 +199,7 @@ export default function SignUpPage() {
           </div>
 
           <label htmlFor="signup-username">Username</label>
+
           <div className="auth-input-wrap">
             <AtSign size={17} />
             <input
@@ -171,9 +213,13 @@ export default function SignUpPage() {
               required
             />
           </div>
-          <p className="auth-hint">Use 3–24 characters: lowercase letters, numbers and underscores.</p>
+
+          <p className="auth-hint">
+            Use 3–24 characters: lowercase letters, numbers and underscores.
+          </p>
 
           <label htmlFor="signup-email">Email address</label>
+
           <div className="auth-input-wrap">
             <Mail size={17} />
             <input
@@ -188,6 +234,7 @@ export default function SignUpPage() {
           </div>
 
           <label htmlFor="signup-password">Password</label>
+
           <div className="auth-input-wrap">
             <LockKeyhole size={17} />
             <input
@@ -200,17 +247,29 @@ export default function SignUpPage() {
               minLength={8}
               required
             />
+
             <button
               type="button"
               className="password-toggle"
-              onClick={() => setShowPassword((value) => !value)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              onClick={() =>
+                setShowPassword((value) => !value)
+              }
+              aria-label={
+                showPassword ? "Hide password" : "Show password"
+              }
             >
-              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              {showPassword ? (
+                <EyeOff size={17} />
+              ) : (
+                <Eye size={17} />
+              )}
             </button>
           </div>
 
-          <label htmlFor="signup-confirm-password">Confirm password</label>
+          <label htmlFor="signup-confirm-password">
+            Confirm password
+          </label>
+
           <div className="auth-input-wrap">
             <LockKeyhole size={17} />
             <input
@@ -218,22 +277,37 @@ export default function SignUpPage() {
               type={showConfirmPassword ? "text" : "password"}
               autoComplete="new-password"
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
+              onChange={(event) =>
+                setConfirmPassword(event.target.value)
+              }
               placeholder="Enter your password again"
               minLength={8}
               required
             />
+
             <button
               type="button"
               className="password-toggle"
-              onClick={() => setShowConfirmPassword((value) => !value)}
-              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+              onClick={() =>
+                setShowConfirmPassword((value) => !value)
+              }
+              aria-label={
+                showConfirmPassword
+                  ? "Hide password"
+                  : "Show password"
+              }
             >
-              {showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              {showConfirmPassword ? (
+                <EyeOff size={17} />
+              ) : (
+                <Eye size={17} />
+              )}
             </button>
           </div>
 
-          <p className="auth-hint">Use at least 8 characters, including a letter and a number.</p>
+          <p className="auth-hint">
+            Use at least 8 characters, including a letter and a number.
+          </p>
 
           <div className="signup-divider" />
 
@@ -245,13 +319,20 @@ export default function SignUpPage() {
             </div>
           </div>
 
-          <label htmlFor="join-reason">Why are you joining AFRINET?</label>
+          <label htmlFor="join-reason">
+            Why are you joining AFRINET?
+          </label>
+
           <select
             id="join-reason"
             value={joinReason}
-            onChange={(event) => setJoinReason(event.target.value as JoinReason)}
+            onChange={(event) =>
+              setJoinReason(event.target.value as JoinReason)
+            }
           >
-            <option value="find_professional">Find professionals</option>
+            <option value="find_professional">
+              Find professionals
+            </option>
             <option value="buy_products">Buy products</option>
             <option value="sell_products">Sell products</option>
             <option value="offer_services">Offer my services</option>
@@ -259,10 +340,13 @@ export default function SignUpPage() {
           </select>
 
           <label htmlFor="user-role">Your account activity</label>
+
           <select
             id="user-role"
             value={userRole}
-            onChange={(event) => setUserRole(event.target.value as UserRole)}
+            onChange={(event) =>
+              setUserRole(event.target.value as UserRole)
+            }
           >
             <option value="customer">Customer</option>
             <option value="professional">Professional</option>
@@ -272,7 +356,11 @@ export default function SignUpPage() {
             <option value="multiple_roles">Multiple roles</option>
           </select>
 
-          {error && <p className="auth-error" role="alert">{error}</p>}
+          {error && (
+            <p className="auth-error" role="alert">
+              {error}
+            </p>
+          )}
 
           {message && (
             <div className="auth-success" role="status">
@@ -281,14 +369,24 @@ export default function SignUpPage() {
             </div>
           )}
 
-          <button className="auth-submit" type="submit" disabled={busy}>
-            {busy ? "Creating your account..." : (
-              <>Create AFRINET account <ArrowRight size={17} /></>
+          <button
+            className="auth-submit"
+            type="submit"
+            disabled={busy}
+          >
+            {busy ? (
+              "Creating your account..."
+            ) : (
+              <>
+                Create AFRINET account
+                <ArrowRight size={17} />
+              </>
             )}
           </button>
 
           <p className="signup-terms">
-            By registering, you agree to provide accurate information and follow AFRINET's marketplace terms and policies.
+            By registering, you agree to provide accurate information
+            and follow AFRINET's marketplace terms and policies.
           </p>
         </form>
 

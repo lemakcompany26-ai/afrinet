@@ -1,17 +1,6 @@
-
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  AtSign,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
-  UserRound,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, UserRound, AtSign, Mail, Phone, LockKeyhole } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import { readableAuthError } from "../lib/authErrors";
@@ -24,343 +13,170 @@ import {
 } from "../lib/validators";
 
 import type { AccountRole } from "../types/auth";
-import type {
-  JoinReason,
-  PreRegistrationAnswers,
-  UserRole,
-} from "../types/onboarding";
+import type { JoinReason, PreRegistrationAnswers, UserRole } from "../types/onboarding";
 
-const roleDetails: Record<
-  AccountRole,
-  {
-    title: string;
-    description: string;
-    joinReason: JoinReason;
-    userRole: UserRole;
-  }
-> = {
-  customer: {
-    title: "Customer account",
-    description:
-      "Discover services and products, contact providers and manage purchases.",
-    joinReason: "find_professional",
-    userRole: "customer",
-  },
-  professional: {
-    title: "Work professional account",
-    description:
-      "Build your work profile, showcase your skills and receive job requests.",
-    joinReason: "offer_services",
-    userRole: "professional",
-  },
-  seller: {
-    title: "Seller / business account",
-    description:
-      "Create your store, publish products and manage customer orders.",
-    joinReason: "sell_products",
-    userRole: "business_owner",
-  },
-  both: {
-    title: "Combined account",
-    description:
-      "Use AFRINET as both a seller and a work professional.",
-    joinReason: "grow_business",
-    userRole: "multiple_roles",
-  },
+const roleInfo: Record<AccountRole, { title: string; description: string }> = {
+  customer: { title: "Customer account", description: "Discover services, products and businesses." },
+  professional: { title: "Professional account", description: "Showcase your skills and receive job requests." },
+  seller: { title: "Seller account", description: "Create your store and manage product orders." },
+  both: { title: "Combined account", description: "Use AFRINET as a professional and a seller." },
 };
 
 export default function SignUpPage() {
   const { signUp } = useAuth();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [params] = useSearchParams();
 
-  const rawRole = searchParams.get("role");
+  const requestedRole = params.get("role");
+  const initialRole: AccountRole =
+    requestedRole === "professional" || requestedRole === "seller" || requestedRole === "both"
+      ? requestedRole : "customer";
 
-  const accountRole: AccountRole =
-    rawRole === "professional" ||
-    rawRole === "seller" ||
-    rawRole === "both"
-      ? rawRole
-      : "customer";
-
-  const role = roleDetails[accountRole];
-
+  const [accountRole, setAccountRole] = useState<AccountRole>(initialRole);
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const [joinReason, setJoinReason] = useState<JoinReason>(
-    role.joinReason
-  );
-
-  const [userRole, setUserRole] = useState<UserRole>(
-    role.userRole
-  );
-
+  const [joinReason, setJoinReason] = useState<JoinReason>("find_professional");
+  const [userRole, setUserRole] = useState<UserRole>("customer");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-
     setError("");
-    setMessage("");
 
-    const validationError =
+    const issue =
       validateFullName(fullName) ||
       validateUsername(username) ||
       validateEmail(email) ||
       validatePassword(password);
 
-    if (validationError) {
-      setError(validationError);
-      return;
+    if (issue) return setError(issue);
+    if (password !== confirmPassword) return setError("Your passwords do not match.");
+    if (phone.replace(/\D/g, "").length < 10) return setError("Enter a valid phone number.");
+
+    const selectedRole: AccountRole =
+      userRole === "professional" ? "professional" :
+      ["business_owner", "reseller", "wholesaler"].includes(userRole) ? "seller" :
+      userRole === "multiple_roles" ? "both" : accountRole;
+
+    const preRegistration: PreRegistrationAnswers = {
+      join_reason: joinReason,
+      user_role: userRole,
+    };
+
+    setBusy(true);
+    try {
+      const result = await signUp(
+        email,
+        password,
+        fullName,
+        normalizeUsername(username),
+        `+234${phone.replace(/\D/g, "").replace(/^0/, "")}`,
+        preRegistration,
+        selectedRole
+      );
+
+      if (result.needsEmailConfirmation) {
+        navigate("/verify-registration", {
+          replace: true,
+          state: { email: email.trim().toLowerCase() },
+        });
+      } else {
+        navigate("/complete-profile", { replace: true });
+      }
+    } catch (err) {
+      setError(readableAuthError(err instanceof Error ? err.message : ""));
+    } finally {
+      setBusy(false);
     }
-
-    if (password !== confirmPassword) {
-      setError("Your passwords do not match.");
-      return;
-    }
-
-  const Registration: PreRegistrationAnswers = {
-  join_reason: joinReason,
-  user_role: userRole,
-};
-
-// Convert the actual selected registration activity
-// into the account role stored in Supabase.
-const selectedAccountRole: AccountRole =
-  userRole === "professional"
-    ? "professional"
-    : userRole === "business_owner" ||
-        userRole === "reseller" ||
-        userRole === "wholesaler"
-      ? "seller"
-      : userRole === "multiple_roles"
-        ? "both"
-        : accountRole;
-
-setBusy(true);
-
-try {
-  const result = await signUp(
-    email,
-    password,
-    fullName.trim(),
-    normalizeUsername(username),
-    preRegistration,
-    selectedAccountRole
-  );
-
-  if (result.needsEmailConfirmation) {
-    setMessage(
-      "Your AFRINET account has been created. Check your email and verify your address. After verification, AFRINET will open the correct dashboard for your account type."
-    );
-    return;
   }
 
-  navigate("/complete-profile", { replace: true });
-} catch (err) {
-  setError(
-    readableAuthError(
-      err instanceof Error ? err.message : ""
-    )
-  );
-} finally {
-  setBusy(false);
-}
-  }
+  const role = roleInfo[accountRole];
 
   return (
     <main className="auth-page">
       <section className="auth-card auth-card-wide">
-        <Link to="/join" className="auth-back">
-          <ArrowLeft size={17} />
-          Change account type
-        </Link>
-
+        <Link to="/" className="auth-back"><ArrowLeft size={17} /> AFRINET home</Link>
         <div className="auth-brand-mark">A</div>
-
-        <span className="section-kicker">
-          CREATE YOUR AFRINET ACCOUNT
-        </span>
-
+        <span className="section-kicker">CREATE YOUR AFRINET ACCOUNT</span>
         <h1>{role.title}</h1>
         <p className="auth-description">{role.description}</p>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <label htmlFor="signup-name">Full name</label>
+        <form className="auth-form" onSubmit={submit}>
+          <label>Choose account type</label>
+          <select value={accountRole} onChange={e => setAccountRole(e.target.value as AccountRole)}>
+            <option value="customer">Customer</option>
+            <option value="professional">Professional</option>
+            <option value="seller">Seller / Business</option>
+            <option value="both">Professional and Seller</option>
+          </select>
 
+          <label htmlFor="signup-name">Full name</label>
           <div className="auth-input-wrap">
             <UserRound size={17} />
-            <input
-              id="signup-name"
-              type="text"
-              autoComplete="name"
-              value={fullName}
-              onChange={(event) => setFullName(event.target.value)}
-              placeholder="Your full name"
-              maxLength={80}
-              required
-            />
+            <input id="signup-name" autoComplete="name" value={fullName}
+              onChange={e => setFullName(e.target.value)} placeholder="Your full name" required />
           </div>
 
           <label htmlFor="signup-username">Username</label>
-
           <div className="auth-input-wrap">
             <AtSign size={17} />
-            <input
-              id="signup-username"
-              type="text"
-              autoComplete="username"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              placeholder="your_username"
-              maxLength={24}
-              required
-            />
+            <input id="signup-username" autoComplete="username" value={username}
+              onChange={e => setUsername(e.target.value)} placeholder="your_username" required />
           </div>
 
-          <p className="auth-hint">
-            Use 3–24 characters: lowercase letters, numbers and underscores.
-          </p>
-
           <label htmlFor="signup-email">Email address</label>
-
           <div className="auth-input-wrap">
             <Mail size={17} />
-            <input
-              id="signup-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@example.com"
-              required
-            />
+            <input id="signup-email" type="email" autoComplete="email" value={email}
+              onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required />
+          </div>
+
+          <label htmlFor="signup-phone">Phone number</label>
+          <div className="auth-input-wrap">
+            <Phone size={17} />
+            <span className="phone-prefix">+234</span>
+            <input id="signup-phone" type="tel" inputMode="numeric" value={phone}
+              onChange={e => setPhone(e.target.value.replace(/[^\d]/g, "").replace(/^234/, "").replace(/^0/, ""))}
+              placeholder="8012345678" required />
           </div>
 
           <label htmlFor="signup-password">Password</label>
-
           <div className="auth-input-wrap">
             <LockKeyhole size={17} />
-            <input
-              id="signup-password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="At least 8 characters"
-              minLength={8}
-              required
-            />
-
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() =>
-                setShowPassword((value) => !value)
-              }
-              aria-label={
-                showPassword ? "Hide password" : "Show password"
-              }
-            >
-              {showPassword ? (
-                <EyeOff size={17} />
-              ) : (
-                <Eye size={17} />
-              )}
-            </button>
+            <input id="signup-password" type="password" autoComplete="new-password"
+              value={password} onChange={e => setPassword(e.target.value)}
+              placeholder="At least 8 characters" required />
           </div>
 
-          <label htmlFor="signup-confirm-password">
-            Confirm password
-          </label>
-
+          <label htmlFor="signup-confirm">Confirm password</label>
           <div className="auth-input-wrap">
             <LockKeyhole size={17} />
-            <input
-              id="signup-confirm-password"
-              type={showConfirmPassword ? "text" : "password"}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(event) =>
-                setConfirmPassword(event.target.value)
-              }
-              placeholder="Enter your password again"
-              minLength={8}
-              required
-            />
-
-            <button
-              type="button"
-              className="password-toggle"
-              onClick={() =>
-                setShowConfirmPassword((value) => !value)
-              }
-              aria-label={
-                showConfirmPassword
-                  ? "Hide password"
-                  : "Show password"
-              }
-            >
-              {showConfirmPassword ? (
-                <EyeOff size={17} />
-              ) : (
-                <Eye size={17} />
-              )}
-            </button>
+            <input id="signup-confirm" type="password" autoComplete="new-password"
+              value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
+              placeholder="Enter password again" required />
           </div>
-
-          <p className="auth-hint">
-            Use at least 8 characters, including a letter and a number.
-          </p>
 
           <div className="signup-divider" />
+          <h2>How will you use AFRINET?</h2>
 
-          <div className="signup-section-heading">
-            <span className="signup-section-number">01</span>
-            <div>
-              <h2>Two quick questions</h2>
-              <p>Confirm how you plan to use AFRINET.</p>
-            </div>
-          </div>
-
-          <label htmlFor="join-reason">
-            Why are you joining AFRINET?
-          </label>
-
-          <select
-            id="join-reason"
-            value={joinReason}
-            onChange={(event) =>
-              setJoinReason(event.target.value as JoinReason)
-            }
-          >
-            <option value="find_professional">
-              Find professionals
-            </option>
+          <label htmlFor="join-reason">Why are you joining?</label>
+          <select id="join-reason" value={joinReason}
+            onChange={e => setJoinReason(e.target.value as JoinReason)}>
+            <option value="find_professional">Find professionals</option>
             <option value="buy_products">Buy products</option>
             <option value="sell_products">Sell products</option>
-            <option value="offer_services">Offer my services</option>
+            <option value="offer_services">Offer services</option>
             <option value="grow_business">Grow my business</option>
           </select>
 
-          <label htmlFor="user-role">Your account activity</label>
-
-          <select
-            id="user-role"
-            value={userRole}
-            onChange={(event) =>
-              setUserRole(event.target.value as UserRole)
-            }
-          >
+          <label htmlFor="signup-activity">Your activity</label>
+          <select id="signup-activity" value={userRole}
+            onChange={e => setUserRole(e.target.value as UserRole)}>
             <option value="customer">Customer</option>
             <option value="professional">Professional</option>
             <option value="business_owner">Business owner</option>
@@ -369,43 +185,18 @@ try {
             <option value="multiple_roles">Multiple roles</option>
           </select>
 
-          {error && (
-            <p className="auth-error" role="alert">
-              {error}
-            </p>
-          )}
+          {error && <p className="auth-error" role="alert">{error}</p>}
 
-          {message && (
-            <div className="auth-success" role="status">
-              <CheckCircle2 size={18} />
-              <span>{message}</span>
-            </div>
-          )}
-
-          <button
-            className="auth-submit"
-            type="submit"
-            disabled={busy}
-          >
-            {busy ? (
-              "Creating your account..."
-            ) : (
-              <>
-                Create AFRINET account
-                <ArrowRight size={17} />
-              </>
-            )}
+          <button className="auth-submit" type="submit" disabled={busy}>
+            {busy ? "Creating account..." : <>Continue to email verification <ArrowRight size={17} /></>}
           </button>
 
           <p className="signup-terms">
-            By registering, you agree to provide accurate information
-            and follow AFRINET's marketplace terms and policies.
+            A six-digit verification code will be sent to your email address.
           </p>
         </form>
 
-        <p className="auth-switch">
-          Already registered? <Link to="/login">Sign in</Link>
-        </p>
+        <p className="auth-switch">Already registered? <Link to="/login">Sign in</Link></p>
       </section>
     </main>
   );

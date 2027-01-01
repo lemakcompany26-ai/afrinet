@@ -128,40 +128,53 @@ export default function SignUpPage() {
       return;
     }
 
-    const preRegistration: PreRegistrationAnswers = {
-      join_reason: joinReason,
-      user_role: userRole,
-    };
+  const Registration: PreRegistrationAnswers = {
+  join_reason: joinReason,
+  user_role: userRole,
+};
 
-    setBusy(true);
+// Convert the actual selected registration activity
+// into the account role stored in Supabase.
+const selectedAccountRole: AccountRole =
+  userRole === "professional"
+    ? "professional"
+    : userRole === "business_owner" ||
+        userRole === "reseller" ||
+        userRole === "wholesaler"
+      ? "seller"
+      : userRole === "multiple_roles"
+        ? "both"
+        : accountRole;
 
-    try {
-      const result = await signUp(
-        email,
-        password,
-        fullName.trim(),
-        normalizeUsername(username),
-        preRegistration,
-        accountRole
-      );
+setBusy(true);
 
-      if (result.needsEmailConfirmation) {
-        setMessage(
-          "Your AFRINET account has been created. Check your email and verify your address. After verification, AFRINET will open the correct dashboard for your account type."
-        );
-        return;
-      }
+try {
+  const result = await signUp(
+    email,
+    password,
+    fullName.trim(),
+    normalizeUsername(username),
+    preRegistration,
+    selectedAccountRole
+  );
 
-      navigate("/complete-profile", { replace: true });
-    } catch (err) {
-      setError(
-        readableAuthError(
-          err instanceof Error ? err.message : ""
-        )
-      );
-    } finally {
-      setBusy(false);
-    }
+  if (result.needsEmailConfirmation) {
+    setMessage(
+      "Your AFRINET account has been created. Check your email and verify your address. After verification, AFRINET will open the correct dashboard for your account type."
+    );
+    return;
+  }
+
+  navigate("/complete-profile", { replace: true });
+} catch (err) {
+  setError(
+    readableAuthError(
+      err instanceof Error ? err.message : ""
+    )
+  );
+} finally {
+  setBusy(false);
+}
   }
 
   return (

@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -18,10 +17,7 @@ import type { PreRegistrationAnswers } from "../types/onboarding";
 
 import { supabase } from "../lib/supabase";
 import { getUserProfile, saveUserProfile } from "../lib/profile";
-import {
-  normalizeEmail,
-  normalizeUsername,
-} from "../lib/validators";
+import { normalizeEmail, normalizeUsername } from "../lib/validators";
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -30,6 +26,11 @@ function accountTypeForRole(role: AccountRole) {
   if (role === "seller") return "business";
   if (role === "both") return "both";
   return "customer";
+}
+
+function requireClient() {
+  if (!supabase) throw new Error("AFRINET authentication is not configured.");
+  return supabase;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -51,53 +52,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!supabase) {
+    const client = supabase;
+    if (!client) {
       setLoading(false);
       return;
     }
 
     let active = true;
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!active) return;
-
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-
-      if (!nextSession?.user) {
-        setProfile(null);
-        setLoading(false);
-        return;
-      }
-
-      // Defer profile access until Supabase finishes its auth callback.
-      setLoading(true);
-      void Promise.resolve().then(async () => {
+    const { data: { subscription } } = client.auth.onAuthStateChange(
+      (_event, nextSession) => {
         if (!active) return;
-        await loadProfile(nextSession.user.id);
-        if (active) setLoading(false);
-      });
-    });
+        setSession(nextSession);
+        setUser(nextSession?.user ?? null);
 
-    void supabase.auth.getSession().then(async ({ data, error }) => {
+        if (!nextSession?.user) {
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        setLoading(true);
+        void Promise.resolve().then(async () => {
+          await loadProfile(nextSession.user.id);
+          if (active) setLoading(false);
+        });
+      }
+    );
+
+    void client.auth.getSession().then(async ({ data, error }) => {
       if (!active) return;
+      if (error) console.error("Session restore failed:", error);
+      setSession(data.session);
+      setUser(data.session?.user ?? null);
 
-      if (error) {
-        console.error("AFRINET session check failed:", error);
-      }
-
-      const currentSession = data.session;
-      setSession(currentSession);
-      setUser(currentSession?.user ?? null);
-
-      if (currentSession?.user) {
-        await loadProfile(currentSession.user.id);
-      } else {
-        setProfile(null);
-      }
-
+      if (data.session?.user) await loadProfile(data.session.user.id);
       if (active) setLoading(false);
     });
 
@@ -108,116 +97,124 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadProfile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!supabase) {
-      throw new Error("AFRINET Supabase is not configured.");
-    }
-
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await requireClient().auth.signInWithPassword({
       email: normalizeEmail(email),
       password,
     });
-
     if (error) throw error;
   }, []);
 
-  const signUp = useCallback(
-    async (
-      email: string,
-      password: string,
-      fullName: string,
-      username: string,
-      preRegistration: PreRegistrationAnswers,
-      accountRole: AccountRole
-    ) => {
-      if (!supabase) {
-        throw new Error("AFRINET Supabase is not configured.");
-      }
+  const signInWithGoogle = useCallback(async () => {
+    const client = requireClient();
+    const { error } = await client.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: new URL("/auth/callback", window.location.origin).toString(),
+        queryParams: { access_type: "offline", prompt: "select_account" },
+      },
+    });
+    if (error) throw error;
+  }, []);
 
-      const legacyAccountType = accountTypeForRole(accountRole);
-
-      const redirectUrl = new URL(
-        "/auth/callback",
-        window.location.origin
-      ).toString();
-
-      const { data, error } = await supabase.auth.signUp({
-        email: normalizeEmail(email),
-        password,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: {
-            full_name: fullName.trim(),
-            username: normalizeUsername(username),
-            account_role: accountRole,
-            account_type: legacyAccountType,
-            pre_registration: {
-              join_reason: preRegistration.join_reason,
-              user_role: preRegistration.user_role,
-            },
-          },
+  const signUp = useCallback(async (
+    email: string,
+    password: string,
+    fullName: string,
+    username: string,
+    phone: string,
+    preRegistration: PreRegistrationAnswers,
+    accountRole: AccountRole
+  ) => {
+    const client = requireClient();
+    const { data, error } = await client.auth.signUp({
+      email: normalizeEmail(email),
+      password,
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          username: normalizeUsername(username),
+          phone: phone.trim(),
+          account_role: accountRole,
+          account_type: accountTypeForRole(accountRole),
+          pre_registration: preRegistration,
         },
-      });
+      },
+    });
 
-      if (error) throw error;
+    if (error) throw error;
+    return { needsEmailConfirmation: !data.session };
+  }, []);
 
-      return {
-        needsEmailConfirmation: !data.session,
-      };
-    },
-    []
-  );
+  const verifyRegistration = useCallback(async (email: string, token: string) => {
+    const { error } = await requireClient().auth.verifyOtp({
+      email: normalizeEmail(email),
+      token: token.trim(),
+      type: "signup",
+    });
+    if (error) throw error;
+  }, []);
+
+  const resendRegistrationCode = useCallback(async (email: string) => {
+    const { error } = await requireClient().auth.resend({
+      type: "signup",
+      email: normalizeEmail(email),
+    });
+    if (error) throw error;
+  }, []);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    const redirectTo = new URL("/reset-password", window.location.origin).toString();
+    const { error } = await requireClient().auth.resetPasswordForEmail(
+      normalizeEmail(email),
+      { redirectTo }
+    );
+    if (error) throw error;
+  }, []);
+
+  const verifyPasswordReset = useCallback(async (email: string, token: string) => {
+    const { error } = await requireClient().auth.verifyOtp({
+      email: normalizeEmail(email),
+      token: token.trim(),
+      type: "recovery",
+    });
+    if (error) throw error;
+  }, []);
+
+  const updatePassword = useCallback(async (password: string) => {
+    const { error } = await requireClient().auth.updateUser({ password });
+    if (error) throw error;
+  }, []);
 
   const signOut = useCallback(async () => {
-    if (!supabase) {
-      throw new Error("AFRINET Supabase is not configured.");
-    }
-
-    const { error } = await supabase.auth.signOut();
+    const { error } = await requireClient().auth.signOut();
     if (error) throw error;
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (!user) return;
-    await loadProfile(user.id);
+    if (user) await loadProfile(user.id);
   }, [user, loadProfile]);
 
-  const updateProfile = useCallback(
-    async (updates: Partial<AfrinetProfile>) => {
-      if (!user) {
-        throw new Error("You must be signed in.");
-      }
-
-      const updated = await saveUserProfile(user.id, updates);
-      setProfile(updated);
-    },
-    [user]
-  );
-
-  const value: AuthContextValue = {
-    user,
-    session,
-    profile,
-    loading,
-    signIn,
-    signUp,
-    signOut,
-    refreshProfile,
-    updateProfile,
-  };
+  const updateProfile = useCallback(async (updates: Partial<AfrinetProfile>) => {
+    if (!user) throw new Error("You must be signed in.");
+    const updated = await saveUserProfile(user.id, updates);
+    setProfile(updated);
+  }, [user]);
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{
+      user, session, profile, loading,
+      signIn, signInWithGoogle, signUp,
+      verifyRegistration, resendRegistrationCode,
+      requestPasswordReset, verifyPasswordReset, updatePassword,
+      signOut, refreshProfile, updateProfile,
+    }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export function useAuth(): AuthContextValue {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider.");
-  }
-
-  return context;
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("useAuth must be used inside AuthProvider.");
+  return value;
 }

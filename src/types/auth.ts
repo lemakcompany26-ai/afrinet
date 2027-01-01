@@ -1,18 +1,8 @@
-
 import type { User, Session } from "@supabase/supabase-js";
 import type { PreRegistrationAnswers } from "./onboarding";
 
-export type AccountType =
-  | "customer"
-  | "professional"
-  | "business"
-  | "both";
-
-export type AccountRole =
-  | "customer"
-  | "professional"
-  | "seller"
-  | "both";
+export type AccountType = "customer" | "professional" | "business" | "both";
+export type AccountRole = "customer" | "professional" | "seller" | "both";
 
 export interface AfrinetProfile {
   id: string;
@@ -34,35 +24,23 @@ export interface AuthContextValue {
   session: Session | null;
   profile: AfrinetProfile | null;
   loading: boolean;
-
   signIn: (email: string, password: string) => Promise<void>;
-
+  signInWithGoogle: () => Promise<void>;
   signUp: (
     email: string,
     password: string,
     fullName: string,
     username: string,
+    phone: string,
     preRegistration: PreRegistrationAnswers,
     accountRole: AccountRole
   ) => Promise<{ needsEmailConfirmation: boolean }>;
-
+  verifyRegistration: (email: string, token: string) => Promise<void>;
+  resendRegistrationCode: (email: string) => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  verifyPasswordReset: (email: string, token: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-
-  updateProfile: (
-    updates: Partial<
-      Pick<
-        AfrinetProfile,
-        | "full_name"
-        | "username"
-        | "avatar_url"
-        | "bio"
-        | "phone"
-        | "location"
-        | "account_type"
-        | "account_role"
-        | "profile_completed"
-      >
-    >
-  ) => Promise<void>;
+  updateProfile: (updates: Partial<AfrinetProfile>) => Promise<void>;
 }

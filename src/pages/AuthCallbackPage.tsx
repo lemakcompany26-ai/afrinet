@@ -1,32 +1,16 @@
-
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { supabase } from "../lib/supabase";
 import { getUserProfile, saveUserProfile } from "../lib/profile";
-import type { AccountRole } from "../types/auth";
+import {
+  getAccountRole,
+  getProfileCompletionRoute,
+} from "../lib/authRouting";
 
-function getSavedRole(
-  value: unknown,
-  accountType: unknown
-): AccountRole {
-  if (
-    value === "customer" ||
-    value === "professional" ||
-    value === "seller" ||
-    value === "both"
-  ) {
-    return value;
-  }
-
-  if (accountType === "professional") return "professional";
-  if (accountType === "business") return "seller";
-  if (accountType === "both") return "both";
-
-  return "customer";
-}
-
-function accountTypeForRole(role: AccountRole) {
+function accountTypeForRole(
+  role: "customer" | "professional" | "seller" | "both"
+) {
   if (role === "professional") return "professional" as const;
   if (role === "seller") return "business" as const;
   if (role === "both") return "both" as const;
@@ -52,7 +36,6 @@ export default function AuthCallbackPage() {
         const url = new URL(window.location.href);
         const code = url.searchParams.get("code");
 
-        // Supabase PKCE email links return a code.
         if (code) {
           const { error: exchangeError } =
             await supabase.auth.exchangeCodeForSession(code);
@@ -60,8 +43,6 @@ export default function AuthCallbackPage() {
           if (exchangeError) throw exchangeError;
         }
 
-        // Also supports links where Supabase has already restored
-        // the session from the URL hash.
         const {
           data: { session },
           error: sessionError,
@@ -71,23 +52,23 @@ export default function AuthCallbackPage() {
 
         if (!session?.user) {
           throw new Error(
-            "Your verification link could not establish a session. Please sign in and try again."
+            "Your sign-in could not be completed. Please try signing in again."
           );
         }
 
-        const authUser = session.user;
-        const metadata = authUser.user_metadata ?? {};
+        const user = session.user;
+        const metadata = user.user_metadata ?? {};
 
-        const existingProfile = await getUserProfile(authUser.id);
+        const existingProfile = await getUserProfile(user.id);
 
-        const role = getSavedRole(
+        const role = getAccountRole(
           existingProfile?.account_role ?? metadata.account_role,
           existingProfile?.account_type ?? metadata.account_type
         );
 
-        // Ensure the role selected during registration is retained
-        // in the profile used by AFRINET's dashboard.
-        await saveUserProfile(authUser.id, {
+        // Create or update the profile without marking onboarding complete.
+        // Only the actual complete-profile flow should set that flag.
+        const savedProfile = await saveUserProfile(user.id, {
           account_role: role,
           account_type: accountTypeForRole(role),
           full_name:
@@ -100,21 +81,36 @@ export default function AuthCallbackPage() {
             (typeof metadata.username === "string"
               ? metadata.username
               : null),
+          phone:
+            existingProfile?.phone ??
+            (typeof metadata.phone === "string"
+              ? metadata.phone
+              : null),
         });
 
         if (!active) return;
 
-        setMessage("Your email has been verified. Opening your dashboard...");
-        navigate("/account", { replace: true });
+        const destination = getProfileCompletionRoute(
+          savedProfile,
+          user
+        );
+
+        if (destination === "/complete-profile") {
+          setMessage("Let's finish setting up your AFRINET profile...");
+        } else {
+          setMessage("Welcome back. Opening your dashboard...");
+        }
+
+        navigate(destination, { replace: true });
       } catch (err) {
-        console.error("AFRINET email callback failed:", err);
+        console.error("AFRINET authentication callback failed:", err);
 
         if (!active) return;
 
         setError(
           err instanceof Error
             ? err.message
-            : "We could not verify your email. Please sign in again."
+            : "We could not complete your sign-in. Please try again."
         );
       }
     }
@@ -131,8 +127,8 @@ export default function AuthCallbackPage() {
       <main className="auth-page">
         <section className="auth-card">
           <div className="auth-brand-mark">A</div>
-          <span className="section-kicker">EMAIL VERIFICATION</span>
-          <h1>Verification unsuccessful</h1>
+          <span className="section-kicker">ACCOUNT SIGN-IN</span>
+          <h1>Sign-in unsuccessful</h1>
           <p className="auth-description" role="alert">
             {error}
           </p>

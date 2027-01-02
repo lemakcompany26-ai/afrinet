@@ -25,6 +25,7 @@ import AuthCallbackPage from "./pages/AuthCallbackPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import CompleteProfilePage from "./pages/CompleteProfilePage";
 
+import AccountPage from "./pages/AccountPage";
 import NaijaFixPage from "./pages/NaijaFixPage";
 import NaijaTradePage from "./pages/NaijaTradePage";
 import ServiceDetailsPage from "./pages/ServiceDetailsPage";
@@ -55,11 +56,11 @@ import AdminFinancePage from "./pages/AdminFinancePage";
 
 import WorkspaceEntryPage from "./workspaces/pages/WorkspaceEntryPage";
 import WorkspaceSwitcherPage from "./workspaces/pages/WorkspaceSwitcherPage";
-import WorkspaceRoleGuard from "./workspaces/components/WorkspaceRoleGuard";
-
+import WorkspaceSettingsPage from "./workspaces/pages/WorkspaceSettingsPage";
 import CustomerDashboard from "./workspaces/pages/CustomerDashboard";
 import ProfessionalDashboard from "./workspaces/pages/ProfessionalDashboard";
 import SellerDashboard from "./workspaces/pages/SellerDashboard";
+import WorkspaceRoleGuard from "./workspaces/components/WorkspaceRoleGuard";
 
 type AdminStatus = "checking" | "allowed" | "denied" | "error";
 
@@ -103,7 +104,6 @@ function AdminGate({ children }: { children: ReactNode }) {
           .maybeSingle();
 
         if (error) throw error;
-
         if (active) setStatus(data ? "allowed" : "denied");
       } catch (err) {
         if (active) {
@@ -118,7 +118,6 @@ function AdminGate({ children }: { children: ReactNode }) {
     }
 
     void verifyAdmin();
-
     return () => {
       active = false;
     };
@@ -133,9 +132,7 @@ function AdminGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (status === "denied") {
-    return <Navigate to="/account" replace />;
-  }
+  if (status === "denied") return <Navigate to="/account" replace />;
 
   if (status === "error") {
     return (
@@ -190,7 +187,6 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
 
-      {/* Authentication */}
       <Route path="/login" element={<SignInPage />} />
       <Route path="/register" element={<SignUpPage />} />
       <Route path="/verify-registration" element={<VerifyRegistrationPage />} />
@@ -201,7 +197,6 @@ export default function App() {
       <Route path="/signin" element={<Navigate to="/login" replace />} />
       <Route path="/signup" element={<Navigate to="/register" replace />} />
 
-      {/* Public marketplace */}
       <Route element={<OptionalMarketplaceShell />}>
         <Route path="/naijafix" element={<NaijaFixPage />} />
         <Route path="/naijafix/service/:id" element={<ServiceDetailsPage />} />
@@ -220,18 +215,17 @@ export default function App() {
         />
       </Route>
 
-      {/* Authenticated pages */}
       <Route element={<AuthGuard />}>
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/complete-profile" element={<CompleteProfilePage />} />
 
         <Route element={<OnboardingGuard />}>
-          {/* New three-workspace architecture */}
           <Route path="/account" element={<WorkspaceEntryPage />} />
           <Route path="/workspace" element={<WorkspaceEntryPage />} />
+          <Route path="/workspace/switch" element={<WorkspaceSwitcherPage />} />
           <Route
-            path="/workspace/switch"
-            element={<WorkspaceSwitcherPage />}
+            path="/workspace/settings"
+            element={<WorkspaceSettingsPage />}
           />
 
           <Route
@@ -261,18 +255,15 @@ export default function App() {
             }
           />
 
-          {/* Existing account features retained */}
           <Route element={<AppShell />}>
             <Route path="/wallet" element={<WalletDashboardPage />} />
             <Route path="/wallet/fund" element={<WalletFundingPage />} />
             <Route path="/freelancer/payout" element={<FreelancerPayoutPage />} />
-
             <Route path="/bookings" element={<BookingsPage />} />
             <Route
               path="/naijafix/service/:id/book"
               element={<BookingCreatePage />}
             />
-
             <Route
               path="/professional/services"
               element={<ProfessionalServicesPage />}
@@ -281,44 +272,32 @@ export default function App() {
               path="/professional/services/new"
               element={<ProfessionalServicesPage />}
             />
-            <Route path="/professional/profile" element={<ProfilePage />} />
-
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/inbox" element={<InboxPage />} />
             <Route path="/messages/:id" element={<MessagePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
-
             <Route
               path="/naijatrade/checkout/:id"
               element={<TradeCheckoutPage />}
             />
-            <Route
-              path="/naijatrade/orders"
-              element={<TradeOrdersPage />}
-            />
+            <Route path="/naijatrade/orders" element={<TradeOrdersPage />} />
             <Route
               path="/naijatrade/orders/:id"
               element={<TradeOrderDetailsPage />}
             />
-
-            {/* Compatibility aliases for the new dashboard links */}
-            <Route
-              path="/trade/orders"
-              element={<Navigate to="/naijatrade/orders" replace />}
-            />
-            <Route
-              path="/trade/order/:id"
-              element={<TradeOrderDetailsPage />}
-            />
-
             <Route path="/seller/store" element={<TradeStorePage />} />
             <Route
               path="/seller/products"
               element={<TradeSellerProductsPage />}
             />
             <Route
-              path="/seller/products/new"
-              element={<TradeSellerProductsPage />}
+              path="/professional/profile"
+              element={<ProfilePage />}
+            />
+            <Route path="/trade/orders" element={<TradeOrdersPage />} />
+            <Route
+              path="/trade/order/:id"
+              element={<TradeOrderDetailsPage />}
             />
           </Route>
         </Route>

@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { requireSupabase } from "./supabase";
 import { normalizeEmail } from "./validators";
 
 export type VerificationPurpose = "signup" | "recovery";
@@ -16,10 +16,13 @@ export async function verifyEmailOtp(
   code: string,
   purpose: VerificationPurpose
 ) {
-  if (!supabase) throw new Error("AFRINET authentication is not configured.");
-  if (!isValidOtp(code)) throw new Error("Enter the complete six-digit code.");
+  const db = requireSupabase();
 
-  const { data, error } = await supabase.auth.verifyOtp({
+  if (!isValidOtp(code)) {
+    throw new Error("Enter the complete six-digit code.");
+  }
+
+  const { data, error } = await db.auth.verifyOtp({
     email: normalizeEmail(email),
     token: normalizeOtp(code),
     type: purpose,
@@ -30,10 +33,45 @@ export async function verifyEmailOtp(
 }
 
 export async function resendEmailOtp(email: string) {
-  if (!supabase) throw new Error("AFRINET authentication is not configured.");
-  const { error } = await supabase.auth.resend({
+  const db = requireSupabase();
+
+  const { error } = await db.auth.resend({
     type: "signup",
     email: normalizeEmail(email),
   });
+
   if (error) throw error;
+}
+
+export async function sendIdentityEmailOtp(email: string) {
+  const db = requireSupabase();
+
+  const { error } = await db.auth.signInWithOtp({
+    email: normalizeEmail(email),
+    options: {
+      shouldCreateUser: false,
+    },
+  });
+
+  if (error) throw error;
+}
+
+export async function verifyIdentityEmailOtp(
+  email: string,
+  code: string
+) {
+  const db = requireSupabase();
+
+  if (!isValidOtp(code)) {
+    throw new Error("Enter the complete six-digit code.");
+  }
+
+  const { data, error } = await db.auth.verifyOtp({
+    email: normalizeEmail(email),
+    token: normalizeOtp(code),
+    type: "email",
+  });
+
+  if (error) throw error;
+  return data;
 }

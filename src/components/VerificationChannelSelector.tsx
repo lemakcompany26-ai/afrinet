@@ -1,74 +1,76 @@
 import { Mail, MessageCircle, Smartphone } from "lucide-react";
 
-export type VerificationChannel = "email" | "sms" | "whatsapp";
+export type IdentityChannel = "email" | "sms" | "whatsapp";
 
 interface Props {
-  value: VerificationChannel;
-  onChange: (channel: VerificationChannel) => void;
+  value: IdentityChannel;
+  onChange: (value: IdentityChannel) => void;
   whatsappAvailable?: boolean;
-  disabled?: boolean;
 }
 
 const channels = [
   {
     value: "email" as const,
     title: "Email",
-    description: "Receive your verification code by email.",
+    description: "Receive a code in your email inbox.",
     Icon: Mail,
+    color: "violet",
   },
   {
     value: "sms" as const,
-    title: "Phone / SMS",
-    description: "Receive your verification code by text message.",
+    title: "SMS",
+    description: "Receive a code on your phone.",
     Icon: Smartphone,
+    color: "blue",
   },
   {
     value: "whatsapp" as const,
     title: "WhatsApp",
-    description: "Receive your verification code through WhatsApp.",
+    description: "Receive a code through WhatsApp.",
     Icon: MessageCircle,
+    color: "green",
   },
 ];
 
-export default function VerificationChannelSelector({
+export default function IdentityChannelSelector({
   value,
   onChange,
   whatsappAvailable = false,
-  disabled = false,
 }: Props) {
   return (
-    <fieldset className="verification-channel-fieldset">
-      <legend>Choose how to receive your verification code</legend>
+    <div className="afrinet-identity-channel-grid">
+      {channels.map(({ value: channel, title, description, Icon, color }) => {
+        const unavailable =
+          channel === "whatsapp" && !whatsappAvailable;
 
-      <div className="verification-channel-grid">
-        {channels.map(({ value: channel, title, description, Icon }) => {
-          const unavailable =
-            channel === "whatsapp" && !whatsappAvailable;
+        return (
+          <button
+            key={channel}
+            type="button"
+            disabled={unavailable}
+            aria-pressed={value === channel}
+            className={`afrinet-identity-channel ${color} ${
+              value === channel ? "selected" : ""
+            }`}
+            onClick={() => onChange(channel)}
+          >
+            <span className="afrinet-identity-channel-icon">
+              <Icon size={22} />
+            </span>
 
-          return (
-            <button
-              key={channel}
-              type="button"
-              className={`verification-channel-card ${
-                value === channel ? "selected" : ""
-              }`}
-              aria-pressed={value === channel}
-              disabled={disabled || unavailable}
-              onClick={() => onChange(channel)}
-            >
-              <Icon size={21} />
-              <strong>{title}</strong>
-              <span>{description}</span>
+            <strong>{title}</strong>
+            <small>{description}</small>
 
-              {unavailable && (
-                <small>
-                  Not currently available
-                </small>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
+            <span className="afrinet-identity-channel-state">
+              {unavailable
+                ? "Currently unavailable"
+                : value === channel
+                  ? "Selected"
+                  : "Choose channel"}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

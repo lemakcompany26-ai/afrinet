@@ -1,4 +1,10 @@
-import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
+
+import {
+  ArrowLeft,
+  ArrowRight,
+  LoaderCircle,
+  Check,
+} from "lucide-react";
 
 interface Props {
   onBack?: () => void;
@@ -6,6 +12,8 @@ interface Props {
   loading?: boolean;
   disabled?: boolean;
   backLabel?: string;
+  successLabel?: string;
+  showSuccessIcon?: boolean;
 }
 
 export default function FintechFormActions({
@@ -14,9 +22,19 @@ export default function FintechFormActions({
   loading = false,
   disabled = false,
   backLabel = "Back",
+  successLabel,
+  showSuccessIcon = false,
 }: Props) {
   return (
-    <div className="afrinet-form-actions">
+    <div
+      className="afrinet-form-actions"
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 10,
+        alignItems: "center",
+      }}
+    >
       {onBack && (
         <button
           type="button"
@@ -33,16 +51,27 @@ export default function FintechFormActions({
         type="submit"
         className="afrinet-primary-action"
         disabled={disabled || loading}
+        aria-busy={loading}
       >
         {loading ? (
           <>
-            <LoaderCircle className="afrinet-spin" size={18} />
+            <LoaderCircle
+              className="afrinet-spin"
+              size={18}
+            />
             Saving...
           </>
         ) : (
           <>
-            {submitLabel}
-            <ArrowRight size={18} />
+            {showSuccessIcon ? (
+              <Check size={18} />
+            ) : null}
+
+            {successLabel || submitLabel}
+
+            {!showSuccessIcon && (
+              <ArrowRight size={18} />
+            )}
           </>
         )}
       </button>

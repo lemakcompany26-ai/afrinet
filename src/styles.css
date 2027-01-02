@@ -4715,3 +4715,427 @@ h4 {
     font-size: 9px;
   }
 }
+/* ==========================================
+   AFRINET ACCOUNT SETUP AND STORE FINTECH UI
+========================================== */
+
+.afrinet-complete-card,
+.afrinet-store-form {
+  background:
+    radial-gradient(ellipse at 95% 0%, rgba(139, 92, 246, .12), transparent 40%),
+    linear-gradient(145deg, #1c1428, #110c19);
+}
+
+.afrinet-complete-section,
+.afrinet-store-form-section {
+  padding: 18px;
+  margin: 18px 0;
+  border: 1px solid rgba(180, 150, 220, .16);
+  border-radius: 17px;
+  background: rgba(255, 255, 255, .018);
+}
+
+.afrinet-complete-section > h2 {
+  margin: 0 0 15px;
+  color: #fff;
+  font-size: 16px;
+}
+
+.afrinet-complete-section-heading,
+.afrinet-store-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 17px;
+}
+
+.afrinet-complete-section-heading h2,
+.afrinet-store-section-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+}
+
+.afrinet-complete-section-heading p,
+.afrinet-store-section-heading p {
+  margin: 5px 0 0;
+  color: #a99bb9;
+  font-size: 11px;
+}
+
+.afrinet-complete-section-icon,
+.afrinet-store-section-heading > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  color: #c084fc;
+  border-radius: 13px;
+  background: rgba(168, 85, 247, .15);
+}
+
+.afrinet-complete-section-icon.blue {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, .15);
+}
+
+.afrinet-complete-section-icon.orange {
+  color: #fb923c;
+  background: rgba(249, 115, 22, .15);
+}
+
+.afrinet-profile-privacy-note,
+.afrinet-store-review-note,
+.afrinet-store-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  margin: 15px 0;
+  color: #c4b5d5;
+  border: 1px solid rgba(168, 85, 247, .2);
+  border-radius: 13px;
+  background: rgba(139, 92, 246, .07);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.afrinet-profile-privacy-note svg,
+.afrinet-store-review-note svg,
+.afrinet-store-tip svg {
+  flex: 0 0 auto;
+  color: #a3e635;
+}
+
+.afrinet-store-hero {
+  position: relative;
+  padding: 25px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(168, 85, 247, .25);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 90% 10%, rgba(168, 85, 247, .23), transparent 45%),
+    linear-gradient(135deg, #251637, #120d1d);
+}
+
+.afrinet-store-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 15px;
+  color: #fff;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #9333ea, #6d28d9);
+}
+
+.afrinet-store-hero h1 {
+  margin: 9px 0;
+  color: #fff;
+}
+
+.afrinet-store-hero > p {
+  max-width: 480px;
+  color: #b9a9c8;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.afrinet-store-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.afrinet-store-hero-tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  color: #d9c6f1;
+  border: 1px solid rgba(192, 132, 252, .2);
+  border-radius: 30px;
+  background: rgba(168, 85, 247, .1);
+  font-size: 10px;
+}
+
+.afrinet-store-form {
+  padding: 18px;
+  border: 1px solid rgba(168, 85, 247, .18);
+  border-radius: 19px;
+}
+
+.afrinet-store-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 13px;
+  color: #fff;
+  background: linear-gradient(110deg, #9333ea, #6d28d9);
+  font-weight: 800;
+}
+
+.afrinet-account-setup-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.afrinet-account-setup-header-icon {
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 55px;
+  margin-bottom: 12px;
+  color: #fff;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #9333ea, #6d28d9);
+}
+
+.afrinet-review-notice {
+  display: flex;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid rgba(168, 85, 247, .2);
+  border-radius: 14px;
+  background: rgba(139, 92, 246, .07);
+}
+
+.afrinet-review-notice > span {
+  color: #a3e635;
+}
+
+.afrinet-review-notice strong {
+  color: #fff;
+  font-size: 12px;
+}
+
+.afrinet-review-notice p {
+  margin: 5px 0 0;
+  color: #b9a9c8;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.afrinet-fintech-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.afrinet-fintech-section-heading > span {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  color: #c084fc;
+  border-radius: 13px;
+  background: rgba(168, 85, 247, .15);
+}
+
+.afrinet-fintech-section-heading.blue > span {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, .15);
+}
+
+.afrinet-fintech-section-heading.green > span {
+  color: #a3e635;
+  background: rgba(132, 204, 22, .15);
+}
+
+.afrinet-fintech-section-heading.orange > span {
+  color: #fb923c;
+  background: rgba(249, 115, 22, .15);
+}
+
+.afrinet-fintech-section-heading h2 {
+  margin: 0;
+  color: #fff;
+  font-size: 15px;
+}
+
+.afrinet-fintech-section-heading p {
+  margin: 4px 0 0;
+  color: #a99bb9;
+  font-size: 11px;
+}
+
+.afrinet-toggle-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 15px;
+  color: #fff;
+  text-align: left;
+  border: 1px solid rgba(180, 150, 220, .2);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #21182e, #130e1d);
+  cursor: pointer;
+}
+
+.afrinet-toggle-card.enabled {
+  border-color: rgba(163, 230, 53, .35);
+}
+
+.afrinet-toggle-card-copy {
+  display: grid;
+  gap: 5px;
+}
+
+.afrinet-toggle-card-copy strong {
+  font-size: 12px;
+}
+
+.afrinet-toggle-card-copy small {
+  color: #a99bb9;
+  font-size: 10px;
+}
+
+.afrinet-switch {
+  display: flex;
+  align-items: center;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 30px;
+  background: #51445c;
+}
+
+.afrinet-switch > span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .2s ease;
+}
+
+.afrinet-switch.on {
+  background: #65a30d;
+}
+
+.afrinet-switch.on > span {
+  transform: translateX(18px);
+}
+
+.afrinet-info-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(168, 85, 247, .2);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #21182e, #130e1d);
+}
+
+.afrinet-info-card-icon {
+  color: #c084fc;
+}
+
+.afrinet-info-card.blue .afrinet-info-card-icon {
+  color: #60a5fa;
+}
+
+.afrinet-info-card.green .afrinet-info-card-icon {
+  color: #a3e635;
+}
+
+.afrinet-info-card.orange .afrinet-info-card-icon {
+  color: #fb923c;
+}
+
+.afrinet-info-card small {
+  color: #a99bb9;
+  font-size: 10px;
+}
+
+.afrinet-info-card strong {
+  color: #fff;
+  font-size: 19px;
+}
+
+.afrinet-info-card p {
+  margin: 0;
+  color: #a99bb9;
+  font-size: 10px;
+}
+
+.afrinet-fintech-field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.afrinet-fintech-field > label {
+  color: #e9e1f1;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.afrinet-fintech-field > small {
+  color: #a99bb9;
+  font-size: 10px;
+}
+
+.afrinet-fintech-input,
+.afrinet-fintech-select {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid rgba(180, 150, 220, .24);
+  border-radius: 12px;
+  background: #120d1b;
+}
+
+.afrinet-fintech-input input,
+.afrinet-fintech-select select {
+  width: 100%;
+  min-width: 0;
+  min-height: 47px;
+  color: #fff;
+  border: 0;
+  outline: 0;
+  background: transparent;
+}
+
+.afrinet-fintech-field textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 13px;
+  color: #fff;
+  border: 1px solid rgba(180, 150, 220, .24);
+  border-radius: 12px;
+  outline: none;
+  background: #120d1b;
+  resize: vertical;
+}
+
+.afrinet-fintech-field input:focus,
+.afrinet-fintech-field textarea:focus,
+.afrinet-fintech-select:focus-within {
+  border-color: #a855f7;
+}
+
+@media (max-width: 480px) {
+  .afrinet-complete-section,
+  .afrinet-store-form-section {
+    padding: 13px;
+  }
+
+  .afrinet-store-hero {
+    padding: 19px;
+  }
+
+  .afrinet-store-form {
+    padding: 12px;
+  }
+}

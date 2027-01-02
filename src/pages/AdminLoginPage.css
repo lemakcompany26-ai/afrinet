@@ -1,0 +1,356 @@
+
+.afr-admin-login {
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 16px 65px;
+  background: #090711;
+  color: #f8f5ff;
+  font-family: inherit;
+}
+
+.afr-admin-login-glow {
+  position: absolute;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: .2;
+  pointer-events: none;
+}
+
+.afr-admin-login-glow-one {
+  background: #8b35dc;
+  top: -170px;
+  right: -100px;
+}
+
+.afr-admin-login-glow-two {
+  background: #4b25a4;
+  bottom: -190px;
+  left: -120px;
+}
+
+.afr-admin-login-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 445px;
+  padding: 32px;
+  border: 1px solid #332642;
+  border-radius: 23px;
+  background: rgba(18, 13, 29, .96);
+  box-shadow: 0 25px 90px rgba(0, 0, 0, .42);
+}
+
+.afr-admin-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.afr-admin-login-logo {
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #b65cff, #7029c6);
+  color: white;
+  font-size: 23px;
+  font-weight: 900;
+}
+
+.afr-admin-login-brand strong {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.afr-admin-login-brand small {
+  display: block;
+  color: #9b8ba9;
+  font-size: 9px;
+  letter-spacing: 1.8px;
+  margin-top: 4px;
+}
+
+.afr-admin-login-shield {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  color: #d6aaff;
+  background: #2b1a3e;
+  border: 1px solid #563575;
+  border-radius: 16px;
+  margin-bottom: 19px;
+}
+
+.afr-admin-login-eyebrow {
+  color: #bd88f4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.9px;
+}
+
+.afr-admin-login-heading h1 {
+  margin: 8px 0;
+  font-size: 25px;
+  letter-spacing: -.7px;
+}
+
+.afr-admin-login-heading p {
+  margin: 0;
+  color: #a99eb6;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.afr-admin-login-account {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 23px 0;
+  padding: 13px;
+  border: 1px solid #352843;
+  border-radius: 12px;
+  background: #171020;
+}
+
+.afr-admin-login-account-icon {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  color: #d6b1ff;
+  background: #30203f;
+}
+
+.afr-admin-login-account div {
+  min-width: 0;
+  flex: 1;
+}
+
+.afr-admin-login-account small {
+  display: block;
+  margin-bottom: 4px;
+  color: #8f819d;
+  font-size: 8px;
+  letter-spacing: 1.4px;
+}
+
+.afr-admin-login-account strong {
+  display: block;
+  color: #eee5f8;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.afr-admin-login-account > svg {
+  color: #56d99b;
+  flex: 0 0 auto;
+}
+
+.afr-admin-login-label {
+  display: block;
+  margin: 19px 0 9px;
+  color: #d8cde3;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.afr-admin-password-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 49px;
+  padding: 0 13px;
+  border: 1px solid #3c2c4c;
+  border-radius: 11px;
+  background: #0c0912;
+  color: #a58db8;
+}
+
+.afr-admin-password-wrap:focus-within {
+  border-color: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, .12);
+}
+
+.afr-admin-password-wrap input {
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: white;
+  font-size: 13px;
+}
+
+.afr-admin-password-wrap input::placeholder {
+  color: #6f647b;
+}
+
+.afr-admin-password-wrap button {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: #a99bb8;
+  cursor: pointer;
+}
+
+.afr-admin-login-submit {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 19px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #a855f7, #7134c8);
+  color: white;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .2s, opacity .2s;
+}
+
+.afr-admin-login-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.afr-admin-login-submit:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.afr-admin-login-alert {
+  padding: 11px 12px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.afr-admin-login-alert.error {
+  border: 1px solid #653044;
+  background: #321923;
+  color: #ffb5c3;
+}
+
+.afr-admin-login-alert.success {
+  border: 1px solid #24583f;
+  background: #122b20;
+  color: #8ae7b5;
+}
+
+.afr-admin-otp-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.afr-admin-otp-grid input {
+  width: 100%;
+  min-width: 0;
+  height: 55px;
+  border: 1px solid #463354;
+  border-radius: 11px;
+  outline: none;
+  background: #0c0912;
+  color: #fff;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 800;
+  caret-color: #c084fc;
+}
+
+.afr-admin-otp-grid input:focus {
+  border-color: #b56aff;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, .14);
+}
+
+.afr-admin-otp-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 15px;
+}
+
+.afr-admin-otp-links button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: #c89aff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.afr-admin-otp-links button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.afr-admin-login-security {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 25px;
+  padding-top: 16px;
+  border-top: 1px solid #2d2338;
+  color: #91859e;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.afr-admin-login-security svg {
+  flex: 0 0 auto;
+  color: #6fdaa6;
+}
+
+.afr-admin-login-footer {
+  position: absolute;
+  bottom: 20px;
+  z-index: 1;
+  color: #71657e;
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+
+@media (max-width: 480px) {
+  .afr-admin-login {
+    padding: 20px 13px 65px;
+  }
+
+  .afr-admin-login-card {
+    padding: 24px 19px;
+    border-radius: 18px;
+  }
+
+  .afr-admin-login-heading h1 {
+    font-size: 22px;
+  }
+
+  .afr-admin-otp-grid {
+    gap: 6px;
+  }
+
+  .afr-admin-otp-grid input {
+    height: 49px;
+    font-size: 19px;
+  }
+}

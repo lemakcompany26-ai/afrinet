@@ -1,4 +1,3 @@
-
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -6,6 +5,9 @@ import {
   BriefcaseBusiness,
   Store,
   MapPin,
+  ArrowRight,
+  ShieldCheck,
+  Layers3,
 } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
@@ -22,11 +24,43 @@ import {
   normalizeUsername,
 } from "../lib/validators";
 
+const roleOptions = [
+  {
+    value: "customer" as AccountRole,
+    title: "Customer",
+    description: "Shop products and hire professionals.",
+    Icon: UserRound,
+    color: "violet",
+  },
+  {
+    value: "professional" as AccountRole,
+    title: "Professional",
+    description: "Offer services and receive bookings.",
+    Icon: BriefcaseBusiness,
+    color: "blue",
+  },
+  {
+    value: "seller" as AccountRole,
+    title: "Seller",
+    description: "Open a store and sell products.",
+    Icon: Store,
+    color: "orange",
+  },
+  {
+    value: "both" as AccountRole,
+    title: "Both",
+    description: "Offer services and sell products.",
+    Icon: Layers3,
+    color: "green",
+  },
+];
+
 export default function CompleteProfilePage() {
   const { user, profile, updateProfile, refreshProfile } = useAuth();
   const navigate = useNavigate();
 
   const metadataRole = user?.user_metadata?.account_role;
+
   const initialRole: AccountRole =
     metadataRole === "professional" ||
     metadataRole === "seller" ||
@@ -81,12 +115,23 @@ export default function CompleteProfilePage() {
       return;
     }
 
-    if (role === "professional" && !profession.trim()) {
+    if (phone.trim() && phone.replace(/\D/g, "").length < 10) {
+      setError("Enter a valid phone number.");
+      return;
+    }
+
+    if (
+      (role === "professional" || role === "both") &&
+      !profession.trim()
+    ) {
       setError("Please enter your profession.");
       return;
     }
 
-    if (role === "seller" && !businessName.trim()) {
+    if (
+      (role === "seller" || role === "both") &&
+      !businessName.trim()
+    ) {
       setError("Please enter your business or store name.");
       return;
     }
@@ -131,6 +176,7 @@ export default function CompleteProfilePage() {
           .join(", "),
         account_type: getAccountTypeForRole(role),
         account_role: role,
+        profile_completed: true,
       });
 
       await refreshProfile();
@@ -139,7 +185,9 @@ export default function CompleteProfilePage() {
       console.error("AFRINET account setup failed:", err);
       setError(
         readableAuthError(
-          err instanceof Error ? err.message : "Unable to save your account."
+          err instanceof Error
+            ? err.message
+            : "Unable to save your account."
         )
       );
     } finally {
@@ -148,108 +196,125 @@ export default function CompleteProfilePage() {
   }
 
   return (
-    <main className="auth-page">
-      <section className="auth-card auth-card-wide">
+    <main className="auth-page afrinet-complete-page">
+      <section className="auth-card auth-card-wide afrinet-complete-card">
         <div className="auth-brand-mark">A</div>
 
-        <span className="section-kicker">AFRINET ACCOUNT SETUP</span>
-        <h1>Set up your account</h1>
+        <span className="section-kicker">
+          AFRINET ACCOUNT SETUP
+        </span>
+
+        <h1>Complete your profile</h1>
+
         <p className="auth-description">
-          Your account information is saved separately according to your
-          AFRINET account type.
+          Add your information to personalise your AFRINET experience.
         </p>
 
         <form onSubmit={handleSubmit} className="auth-form">
-          <label>Account type</label>
+          <section className="afrinet-complete-section">
+            <div className="afrinet-complete-section-heading">
+              <span className="afrinet-complete-section-icon">
+                <Layers3 size={21} />
+              </span>
+              <div>
+                <h2>Choose your account type</h2>
+                <p>You can manage your account information later.</p>
+              </div>
+            </div>
 
-          <div className="account-type-options">
-            <button
-              type="button"
-              className={role === "customer" ? "account-type selected" : "account-type"}
-              onClick={() => setRole("customer")}
-            >
-              <UserRound size={18} />
-              Customer
-            </button>
+            <div className="afrinet-role-grid">
+              {roleOptions.map(({ value, title, description, Icon, color }) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={role === value}
+                  disabled={busy}
+                  onClick={() => setRole(value)}
+                  className={`afrinet-role-card ${color} ${
+                    role === value ? "selected" : ""
+                  }`}
+                >
+                  <span className="afrinet-role-icon">
+                    <Icon size={23} />
+                  </span>
+                  <strong className="afrinet-role-title">{title}</strong>
+                  <small className="afrinet-role-description">
+                    {description}
+                  </small>
+                  <span className="afrinet-role-selected">
+                    {role === value ? "✓ Selected" : "Choose account"}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
 
-            <button
-              type="button"
-              className={role === "professional" ? "account-type selected" : "account-type"}
-              onClick={() => setRole("professional")}
-            >
-              <BriefcaseBusiness size={18} />
-              Professional
-            </button>
+          <section className="afrinet-complete-section">
+            <div className="afrinet-complete-section-heading">
+              <span className="afrinet-complete-section-icon">
+                <UserRound size={21} />
+              </span>
+              <div>
+                <h2>Personal information</h2>
+                <p>Your basic account details.</p>
+              </div>
+            </div>
 
-            <button
-              type="button"
-              className={role === "seller" ? "account-type selected" : "account-type"}
-              onClick={() => setRole("seller")}
-            >
-              <Store size={18} />
-              Reseller
-            </button>
-
-            <button
-              type="button"
-              className={role === "both" ? "account-type selected" : "account-type"}
-              onClick={() => setRole("both")}
-            >
-              <BriefcaseBusiness size={18} />
-              Both
-            </button>
-          </div>
-
-          <label htmlFor="setup-name">Full name</label>
-          <input
-            id="setup-name"
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-            required
-          />
-
-          <label htmlFor="setup-username">Username</label>
-          <input
-            id="setup-username"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            maxLength={24}
-            required
-          />
-
-          <label htmlFor="setup-phone">Phone number</label>
-          <input
-            id="setup-phone"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="Your contact number"
-          />
-
-          <label htmlFor="setup-state">State</label>
-          <input
-            id="setup-state"
-            value={state}
-            onChange={(event) => setState(event.target.value)}
-            placeholder="e.g. Oyo"
-          />
-
-          <label htmlFor="setup-city">City or town</label>
-          <div className="auth-input-wrap">
-            <MapPin size={17} />
+            <label htmlFor="setup-name">Full name</label>
             <input
-              id="setup-city"
-              value={city}
-              onChange={(event) => setCity(event.target.value)}
-              placeholder="e.g. Ibadan"
+              id="setup-name"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              autoComplete="name"
+              required
             />
-          </div>
+
+            <label htmlFor="setup-username">Username</label>
+            <input
+              id="setup-username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              autoComplete="username"
+              maxLength={24}
+              required
+            />
+
+            <label htmlFor="setup-phone">Phone number</label>
+            <input
+              id="setup-phone"
+              type="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="+234..."
+            />
+
+            <label htmlFor="setup-state">State</label>
+            <input
+              id="setup-state"
+              value={state}
+              onChange={(event) => setState(event.target.value)}
+              placeholder="e.g. Oyo"
+            />
+
+            <label htmlFor="setup-city">City or town</label>
+            <div className="auth-input-wrap">
+              <MapPin size={17} />
+              <input
+                id="setup-city"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                placeholder="e.g. Ibadan"
+              />
+            </div>
+          </section>
 
           {role === "customer" && (
-            <>
-              <div className="signup-divider" />
+            <section className="afrinet-complete-section">
               <h2>Customer preferences</h2>
 
-              <label htmlFor="customer-goal">What do you mainly want to do on AFRINET?</label>
+              <label htmlFor="customer-goal">
+                What would you like to do on AFRINET?
+              </label>
               <textarea
                 id="customer-goal"
                 rows={3}
@@ -258,28 +323,39 @@ export default function CompleteProfilePage() {
                 placeholder="Find professionals, buy products, book services..."
               />
 
-              <label htmlFor="customer-interests">Products or services you are interested in</label>
+              <label htmlFor="customer-interests">
+                Products or services you are interested in
+              </label>
               <textarea
                 id="customer-interests"
                 rows={3}
                 value={buyingInterests}
-                onChange={(event) => setBuyingInterests(event.target.value)}
+                onChange={(event) =>
+                  setBuyingInterests(event.target.value)
+                }
                 placeholder="Describe your interests"
               />
-            </>
+            </section>
           )}
 
           {(role === "professional" || role === "both") && (
-            <>
-              <div className="signup-divider" />
-              <h2>Professional details</h2>
+            <section className="afrinet-complete-section">
+              <div className="afrinet-complete-section-heading">
+                <span className="afrinet-complete-section-icon blue">
+                  <BriefcaseBusiness size={21} />
+                </span>
+                <div>
+                  <h2>Professional details</h2>
+                  <p>Introduce your professional activity.</p>
+                </div>
+              </div>
 
               <label htmlFor="profession">Profession or trade</label>
               <input
                 id="profession"
                 value={profession}
                 onChange={(event) => setProfession(event.target.value)}
-                placeholder="e.g. Electrician, mechanic, lawyer"
+                placeholder="e.g. Electrician, mechanic, designer"
                 required
               />
 
@@ -289,7 +365,7 @@ export default function CompleteProfilePage() {
                 rows={4}
                 value={skills}
                 onChange={(event) => setSkills(event.target.value)}
-                placeholder="Describe your services and skills"
+                placeholder="Describe your skills and services"
               />
 
               <label htmlFor="experience">Years of experience</label>
@@ -309,13 +385,20 @@ export default function CompleteProfilePage() {
                 onChange={(event) => setServiceArea(event.target.value)}
                 placeholder="Areas where you accept jobs"
               />
-            </>
+            </section>
           )}
 
           {(role === "seller" || role === "both") && (
-            <>
-              <div className="signup-divider" />
-              <h2>Reseller and business details</h2>
+            <section className="afrinet-complete-section">
+              <div className="afrinet-complete-section-heading">
+                <span className="afrinet-complete-section-icon orange">
+                  <Store size={21} />
+                </span>
+                <div>
+                  <h2>Store and business details</h2>
+                  <p>Tell customers about your business.</p>
+                </div>
+              </div>
 
               <label htmlFor="business-name">Business or store name</label>
               <input
@@ -326,12 +409,16 @@ export default function CompleteProfilePage() {
                 required
               />
 
-              <label htmlFor="business-description">Business description</label>
+              <label htmlFor="business-description">
+                Business description
+              </label>
               <textarea
                 id="business-description"
                 rows={3}
                 value={businessDescription}
-                onChange={(event) => setBusinessDescription(event.target.value)}
+                onChange={(event) =>
+                  setBusinessDescription(event.target.value)
+                }
                 placeholder="Describe your business"
               />
 
@@ -341,42 +428,71 @@ export default function CompleteProfilePage() {
                 rows={3}
                 value={products}
                 onChange={(event) => setProducts(event.target.value)}
-                placeholder="List your products or product categories"
+                placeholder="List your products or categories"
               />
 
               <label htmlFor="business-status">Business status</label>
-              <select
-                id="business-status"
-                value={businessStatus}
-                onChange={(event) => setBusinessStatus(event.target.value)}
-              >
-                <option value="">Select status</option>
-                <option value="operating">Currently operating</option>
-                <option value="starting">Starting a new business</option>
-                <option value="reseller">Reseller</option>
-                <option value="wholesaler">Wholesaler</option>
-              </select>
-            </>
+              <div className="afrinet-select-wrap">
+                <select
+                  id="business-status"
+                  value={businessStatus}
+                  onChange={(event) =>
+                    setBusinessStatus(event.target.value)
+                  }
+                >
+                  <option value="">Select status</option>
+                  <option value="operating">Currently operating</option>
+                  <option value="starting">Starting a new business</option>
+                  <option value="reseller">Reseller</option>
+                  <option value="wholesaler">Wholesaler</option>
+                </select>
+              </div>
+            </section>
           )}
 
-          <div className="signup-divider" />
-          <h2>Contact preferences</h2>
+          <section className="afrinet-complete-section">
+            <h2>Contact preferences</h2>
 
-          <label htmlFor="contact-preference">Preferred contact method</label>
-          <select
-            id="contact-preference"
-            value={contactPreference}
-            onChange={(event) => setContactPreference(event.target.value)}
-          >
-            <option>AFRINET in-app messages</option>
-            <option>Phone call</option>
-            <option>Both in-app messages and phone</option>
-          </select>
+            <label htmlFor="contact-preference">
+              Preferred contact method
+            </label>
 
-          {error && <p className="auth-error" role="alert">{error}</p>}
+            <div className="afrinet-select-wrap">
+              <select
+                id="contact-preference"
+                value={contactPreference}
+                onChange={(event) =>
+                  setContactPreference(event.target.value)
+                }
+              >
+                <option>AFRINET in-app messages</option>
+                <option>Phone call</option>
+                <option>Both in-app messages and phone</option>
+              </select>
+            </div>
+          </section>
+
+          <div className="afrinet-profile-privacy-note">
+            <ShieldCheck size={19} />
+            <span>
+              Your profile information is managed through your AFRINET
+              account. Identity verification is a separate process.
+            </span>
+          </div>
+
+          {error && (
+            <p className="auth-error" role="alert">{error}</p>
+          )}
 
           <button className="auth-submit" type="submit" disabled={busy}>
-            {busy ? "Saving your account..." : "Save account and continue"}
+            {busy ? (
+              "Saving your account..."
+            ) : (
+              <>
+                Save profile and continue
+                <ArrowRight size={18} />
+              </>
+            )}
           </button>
         </form>
       </section>

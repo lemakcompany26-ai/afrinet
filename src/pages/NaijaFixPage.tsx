@@ -1,40 +1,16 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
-  Search,
-  MapPin,
-  Wrench,
-  Zap,
-  Droplets,
-  CarFront,
-  Hammer,
-  Sparkles,
-  Paintbrush,
-  Scale,
-  Utensils,
-  Laptop,
-  Shirt,
-  LocateFixed,
-  X,
-  BriefcaseBusiness,
-  ShieldCheck,
-  ArrowRight,
-  SlidersHorizontal,
-  Star,
+  Search, MapPin, Wrench, Zap, Droplets, CarFront, Hammer,
+  Sparkles, Paintbrush, Scale, Utensils, Laptop, Shirt,
+  LocateFixed, X, BriefcaseBusiness, ShieldCheck, ArrowRight,
+  SlidersHorizontal, Star, CalendarDays, Clock3, RefreshCw,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
-
-import {
-  getFixCategories,
-  getFixServices,
-} from "../lib/marketplace";
-
+import { getFixCategories, getFixServices } from "../lib/marketplace";
 import ServiceCard from "../components/ServiceCard";
-
-import type {
-  FixService,
-  FixServiceCategory,
-} from "../types/marketplace";
+import type { FixService, FixServiceCategory } from "../types/marketplace";
 
 const iconMap: Record<string, LucideIcon> = {
   zap: Zap,
@@ -52,807 +28,309 @@ const iconMap: Record<string, LucideIcon> = {
 };
 
 const fallbackCategories: FixServiceCategory[] = [
-  { id: "electrician", name: "Electrician", description: "", icon_key: "zap", is_active: true, sort_order: 10, created_at: "", updated_at: "" },
-  { id: "plumbing", name: "Plumbing", description: "", icon_key: "droplets", is_active: true, sort_order: 20, created_at: "", updated_at: "" },
-  { id: "mechanic", name: "Mechanic", description: "", icon_key: "car", is_active: true, sort_order: 30, created_at: "", updated_at: "" },
-  { id: "carpentry", name: "Carpentry", description: "", icon_key: "hammer", is_active: true, sort_order: 40, created_at: "", updated_at: "" },
-  { id: "welding", name: "Welding", description: "", icon_key: "wrench", is_active: true, sort_order: 50, created_at: "", updated_at: "" },
-  { id: "cleaning", name: "Cleaning", description: "", icon_key: "sparkles", is_active: true, sort_order: 60, created_at: "", updated_at: "" },
-  { id: "painting", name: "Painting", description: "", icon_key: "paintbrush", is_active: true, sort_order: 70, created_at: "", updated_at: "" },
-  { id: "legal", name: "Legal", description: "", icon_key: "scale", is_active: true, sort_order: 80, created_at: "", updated_at: "" },
-  { id: "catering", name: "Catering", description: "", icon_key: "utensils", is_active: true, sort_order: 90, created_at: "", updated_at: "" },
-  { id: "technology", name: "Technology", description: "", icon_key: "laptop", is_active: true, sort_order: 100, created_at: "", updated_at: "" },
-  { id: "fashion", name: "Fashion", description: "", icon_key: "shirt", is_active: true, sort_order: 110, created_at: "", updated_at: "" },
-  { id: "general", name: "General services", description: "", icon_key: "briefcase", is_active: true, sort_order: 120, created_at: "", updated_at: "" },
+  { id:"electrician", name:"Electrician", description:"", icon_key:"zap", is_active:true, sort_order:10, created_at:"", updated_at:"" },
+  { id:"plumbing", name:"Plumbing", description:"", icon_key:"droplets", is_active:true, sort_order:20, created_at:"", updated_at:"" },
+  { id:"mechanic", name:"Mechanic", description:"", icon_key:"car", is_active:true, sort_order:30, created_at:"", updated_at:"" },
+  { id:"carpentry", name:"Carpentry", description:"", icon_key:"hammer", is_active:true, sort_order:40, created_at:"", updated_at:"" },
+  { id:"welding", name:"Welding", description:"", icon_key:"wrench", is_active:true, sort_order:50, created_at:"", updated_at:"" },
+  { id:"cleaning", name:"Cleaning", description:"", icon_key:"sparkles", is_active:true, sort_order:60, created_at:"", updated_at:"" },
+  { id:"painting", name:"Painting", description:"", icon_key:"paintbrush", is_active:true, sort_order:70, created_at:"", updated_at:"" },
+  { id:"legal", name:"Legal", description:"", icon_key:"scale", is_active:true, sort_order:80, created_at:"", updated_at:"" },
+  { id:"catering", name:"Catering", description:"", icon_key:"utensils", is_active:true, sort_order:90, created_at:"", updated_at:"" },
+  { id:"technology", name:"Technology", description:"", icon_key:"laptop", is_active:true, sort_order:100, created_at:"", updated_at:"" },
+  { id:"fashion", name:"Fashion", description:"", icon_key:"shirt", is_active:true, sort_order:110, created_at:"", updated_at:"" },
+  { id:"general", name:"General services", description:"", icon_key:"briefcase", is_active:true, sort_order:120, created_at:"", updated_at:"" },
 ];
 
-function distanceInKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-) {
-  const toRad = (value: number) => (value * Math.PI) / 180;
-  const earthRadius = 6371;
-
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) ** 2;
-
-  return earthRadius * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+function distanceInKm(lat1:number, lon1:number, lat2:number, lon2:number) {
+  const rad = (v:number) => v * Math.PI / 180;
+  const dLat = rad(lat2-lat1);
+  const dLon = rad(lon2-lon1);
+  const a = Math.sin(dLat/2)**2 +
+    Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(dLon/2)**2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
 }
 
 export default function NaijaFixPage() {
   const [services, setServices] = useState<FixService[]>([]);
-  const [serviceCategories, setServiceCategories] =
-    useState<FixServiceCategory[]>(fallbackCategories);
-
+  const [serviceCategories, setServiceCategories] = useState<FixServiceCategory[]>(fallbackCategories);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All services");
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
-
   const [nearbyOnly, setNearbyOnly] = useState(false);
-  const [userPosition, setUserPosition] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
-
+  const [userPosition, setUserPosition] = useState<{latitude:number;longitude:number}|null>(null);
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [radius, setRadius] = useState("25");
 
   useEffect(() => {
     let active = true;
-
-    async function loadCategories() {
-      try {
-        const result = await getFixCategories();
-
-        if (active && result.length) {
-          setServiceCategories(result);
-        }
-      } catch {
+    getFixCategories()
+      .then(result => {
+        if (active && result.length) setServiceCategories(result);
+      })
+      .catch(() => {
         if (active) setServiceCategories(fallbackCategories);
-      }
-    }
-
-    void loadCategories();
-
-    return () => {
-      active = false;
-    };
+      });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
     let active = true;
-
     async function load() {
       setLoading(true);
       setError("");
-
       try {
-        const results = await getFixServices(search, category);
-
-        if (active) setServices(results);
+        const result = await getFixServices(search, category);
+        if (active) setServices(result);
       } catch (err) {
-        if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Could not load approved professionals."
-          );
-        }
+        if (active) setError(err instanceof Error ? err.message : "Could not load approved professionals.");
       } finally {
         if (active) setLoading(false);
       }
     }
-
     const timer = window.setTimeout(() => void load(), 250);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
+    return () => { active = false; window.clearTimeout(timer); };
   }, [search, category, retryKey]);
 
   function enableNearby() {
     setLocationError("");
-
     if (!navigator.geolocation) {
-      setLocationError(
-        "Location services are not supported by this browser."
-      );
+      setLocationError("Location services are not supported by this browser.");
       return;
     }
-
     setLocationBusy(true);
-
     navigator.geolocation.getCurrentPosition(
-      (position) => {
+      position => {
         setUserPosition({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
+          latitude:position.coords.latitude,
+          longitude:position.coords.longitude,
         });
         setNearbyOnly(true);
         setLocationBusy(false);
       },
-      (geoError) => {
+      geoError => {
         setLocationBusy(false);
-
-        if (geoError.code === geoError.PERMISSION_DENIED) {
-          setLocationError(
-            "Location permission was denied. Allow location access in your browser settings to find nearby professionals."
-          );
-        } else {
-          setLocationError(
-            "We could not get your location. Please try again."
-          );
-        }
+        setLocationError(
+          geoError.code === geoError.PERMISSION_DENIED
+            ? "Location permission was denied. Allow location access in your browser settings."
+            : "We could not get your location. Please try again."
+        );
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 60000,
-      }
+      {enableHighAccuracy:true,timeout:15000,maximumAge:60000}
     );
   }
 
   const visibleServices = useMemo(() => {
-    let result = [...services];
-
-    if (nearbyOnly && userPosition) {
-      result = result
-        .map((service) => {
-          if (
-            service.gps_latitude == null ||
-            service.gps_longitude == null
-          ) {
-            return { ...service, distance_km: null };
-          }
-
-          const distance = distanceInKm(
-            userPosition.latitude,
-            userPosition.longitude,
-            service.gps_latitude,
-            service.gps_longitude
-          );
-
-          return {
-            ...service,
-            distance_km: Number(distance.toFixed(1)),
-          };
-        })
-        .filter(
-          (service) =>
-            service.distance_km !== null &&
-            service.distance_km <= Number(radius)
-        )
-        .sort(
-          (a, b) =>
-            (a.distance_km ?? Infinity) -
-            (b.distance_km ?? Infinity)
+    if (!nearbyOnly || !userPosition) return services;
+    return services
+      .map(service => {
+        if (service.gps_latitude == null || service.gps_longitude == null) {
+          return {...service,distance_km:null};
+        }
+        const distance = distanceInKm(
+          userPosition.latitude,userPosition.longitude,
+          service.gps_latitude,service.gps_longitude
         );
-    }
+        return {...service,distance_km:Number(distance.toFixed(1))};
+      })
+      .filter(service => service.distance_km !== null && service.distance_km <= Number(radius))
+      .sort((a,b) => (a.distance_km ?? Infinity)-(b.distance_km ?? Infinity));
+  },[services,nearbyOnly,userPosition,radius]);
 
-    return result;
-  }, [services, nearbyOnly, userPosition, radius]);
+  const categories = useMemo(() => [
+    {name:"All services",icon:BriefcaseBusiness},
+    ...serviceCategories.map(item => ({
+      name:item.name,
+      icon:iconMap[item.icon_key] ?? BriefcaseBusiness,
+    })),
+  ],[serviceCategories]);
 
-  const categories = useMemo(
-    () => [
-      { name: "All services", icon: BriefcaseBusiness },
-      ...serviceCategories.map((item) => ({
-        name: item.name,
-        icon: iconMap[item.icon_key] ?? BriefcaseBusiness,
-      })),
-    ],
-    [serviceCategories]
-  );
-
-  const featuredCategories = categories.slice(1, 7);
+  const featuredCategories = categories.slice(1,7);
 
   return (
-    <main className="marketplace-page naijafix-page">
+    <main className="nf-page">
       <style>{`
-        .naijafix-page {
-          max-width: 1180px;
-          margin: 0 auto;
-          padding-bottom: 90px;
-        }
-        .naijafix-hero {
-          display: grid;
-          grid-template-columns: minmax(0,1.1fr) minmax(250px,.9fr);
-          gap: 25px;
-          align-items: center;
-          padding: clamp(20px,4vw,38px);
-          border: 1px solid #704c98;
-          border-radius: 24px;
-          background:
-            radial-gradient(circle at 90% 15%,#58317a88,transparent 36%),
-            linear-gradient(135deg,#21142f,#100b18 75%);
-          overflow: hidden;
-        }
-        .naijafix-hero h1 {
-          margin: 12px 0;
-          color: #fff;
-          font-size: clamp(29px,5vw,48px);
-          line-height: 1.08;
-          font-weight: 950;
-          letter-spacing: -1.5px;
-        }
-        .naijafix-hero h1 span {
-          color: #c4f66a;
-        }
-        .naijafix-hero p {
-          max-width: 520px;
-          color: #c2b5d0;
-          font-size: 13px;
-          line-height: 1.65;
-        }
-        .fix-hero-trust {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 12px;
-          margin: 15px 0;
-        }
-        .fix-hero-trust span {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          color: #d9c8ec;
-          font-size: 10px;
-          font-weight: 800;
-        }
-        .fix-hero-trust svg {
-          color: #c4f66a;
-        }
-        .fix-search {
-          max-width: 560px;
-          min-height: 52px;
-          border: 1px solid #76549e;
-          border-radius: 14px;
-          background: #100b18;
-        }
-        .fix-search input {
-          color: #fff;
-          font-size: 13px;
-        }
-        .fix-clear-search {
-          border: 0;
-          background: transparent;
-          color: #c4b5fd;
-        }
-        .fix-location-tools {
-          display: flex;
-          align-items: center;
-          flex-wrap: wrap;
-          gap: 10px;
-          margin-top: 12px;
-        }
-        .fix-nearby-button,
-        .fix-reset-filter {
-          display: inline-flex;
-          align-items: center;
-          gap: 7px;
-          min-height: 37px;
-          border: 1px solid #6d4b8c;
-          border-radius: 10px;
-          padding: 8px 11px;
-          background: #2a1b3a;
-          color: #e8d9f8;
-          font-size: 10px;
-          font-weight: 850;
-        }
-        .fix-nearby-button.selected {
-          border-color: #a3e635;
-          background: #1d321b;
-          color: #d8f7b4;
-        }
-        .fix-nearby-button:disabled {
-          opacity: .6;
-        }
-        .fix-radius-control {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          color: #cbbfda;
-          font-size: 10px;
-        }
-        .fix-radius-control select {
-          border: 1px solid #604477;
-          border-radius: 8px;
-          padding: 7px;
-          background: #100b18;
-          color: white;
-        }
-        .fix-location-error {
-          color: #ffc1d0;
-          font-size: 10px;
-        }
-        .fix-hero-art {
-          position: relative;
-          display: grid;
-          place-items: center;
-          min-height: 280px;
-          isolation: isolate;
-        }
-        .fix-hero-orbit {
-          position: absolute;
-          width: 220px;
-          height: 220px;
-          border: 1px solid #a77bcf55;
-          border-radius: 50%;
-        }
-        .fix-orbit-two {
-          width: 165px;
-          height: 165px;
-          border-style: dashed;
-        }
-        .fix-hero-center {
-          width: 115px;
-          height: 115px;
-          display: grid;
-          place-items: center;
-          border: 1px solid #b58be1;
-          border-radius: 35px;
-          background: linear-gradient(145deg,#5c3980,#28183b);
-          color: #c4f66a;
-          box-shadow: 0 20px 55px #0006;
-        }
-        .fix-floating-icon {
-          position: absolute;
-          width: 43px;
-          height: 43px;
-          display: grid;
-          place-items: center;
-          border: 1px solid #8060a0;
-          border-radius: 14px;
-          background: #21152f;
-          color: #d8c2f4;
-          box-shadow: 0 9px 25px #0005;
-        }
-        .fix-float-one { top: 22px; left: 25%; }
-        .fix-float-two { top: 32%; right: 7%; }
-        .fix-float-three { bottom: 27%; left: 9%; }
-        .fix-float-four { bottom: 10px; right: 27%; }
-        .fix-hero-caption {
-          position: absolute;
-          bottom: 0;
-          display: grid;
-          gap: 4px;
-          text-align: center;
-        }
-        .fix-hero-caption strong {
-          color: #e8d9f8;
-          font-size: 12px;
-        }
-        .fix-hero-caption span {
-          color: #a99ab9;
-          font-size: 10px;
-        }
-        .fix-category-section,
-        .fix-listings-section {
-          margin-top: 27px;
-        }
-        .fix-category-grid {
-          display: grid;
-          grid-template-columns: repeat(6,minmax(0,1fr));
-          gap: 10px;
-          margin-top: 14px;
-        }
-        .fix-category-tile {
-          position: relative;
-          display: grid;
-          justify-items: start;
-          gap: 10px;
-          min-height: 110px;
-          padding: 13px;
-          border: 1px solid #513b69;
-          border-radius: 15px;
-          background: linear-gradient(145deg,#241831,#15101d);
-          color: #f0e7fa;
-          text-align: left;
-        }
-        .fix-category-tile > span {
-          width: 38px;
-          height: 38px;
-          display: grid;
-          place-items: center;
-          border-radius: 12px;
-          background: #3a2850;
-          color: #c4f66a;
-        }
-        .fix-category-tile strong {
-          font-size: 10px;
-          font-weight: 900;
-        }
-        .fix-category-tile.active {
-          border-color: #a3e635;
-          background: linear-gradient(145deg,#2b3d22,#171d16);
-        }
-        .fix-category-arrow {
-          position: absolute;
-          right: 10px;
-          bottom: 12px;
-          color: #9f8ab7;
-        }
-        .fix-category-hint {
-          color: #a99ab9;
-          font-size: 10px;
-        }
-        .fix-listing-heading {
-          align-items: flex-end;
-        }
-        .fix-listing-subtitle {
-          margin: 6px 0 0;
-          color: #a99ab9;
-          font-size: 10px;
-        }
-        .fix-listing-count {
-          display: grid;
-          justify-items: end;
-        }
-        .fix-listing-count strong {
-          color: #c4f66a;
-          font-size: 23px;
-          font-weight: 950;
-        }
-        .fix-listing-count span {
-          color: #a99ab9;
-          font-size: 9px;
-        }
-        .fix-filter-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 10px;
-          margin: 14px 0;
-        }
-        .fix-filter-row .category-scroller {
-          flex: 1;
-          min-width: 0;
-        }
-        .fix-reset-filter {
-          flex: 0 0 auto;
-        }
-        .fix-service-card-wrap {
-          position: relative;
-          min-width: 0;
-        }
-        .fix-distance-label {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          margin-top: 7px;
-          color: #c4f66a;
-          font-size: 10px;
-          font-weight: 850;
-        }
-        .fix-card-rating {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-          margin-top: 8px;
-          color: #f8c85a;
-          font-size: 10px;
-        }
-        .fix-card-rating span {
-          color: #a99ab9;
-        }
-        .fix-professional-cta {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 18px;
-          margin-top: 30px;
-          padding: 22px;
-          border: 1px solid #6c4a8b;
-          border-radius: 19px;
-          background: linear-gradient(110deg,#281a38,#171020);
-        }
-        .fix-professional-cta h2 {
-          margin: 6px 0;
-          font-size: 19px;
-          color: #fff;
-        }
-        .fix-professional-cta p {
-          max-width: 570px;
-          margin: 0;
-          color: #b8adc7;
-          font-size: 11px;
-          line-height: 1.55;
-        }
-        .fix-professional-cta .primary-action {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          flex: 0 0 auto;
-        }
-        @media(max-width:850px) {
-          .fix-category-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
-        }
-        @media(max-width:650px) {
-          .naijafix-hero { grid-template-columns: 1fr; }
-          .fix-hero-art { min-height: 230px; }
-          .fix-professional-cta {
-            align-items: flex-start;
-            flex-direction: column;
-          }
-        }
-        @media(max-width:430px) {
-          .fix-category-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-          .fix-category-tile { min-height: 95px; }
-          .fix-filter-row { align-items: flex-start; }
-        }
+        .nf-page {max-width:1250px;margin:auto;padding:4px 0 100px;color:#f7f2ff}
+        .nf-top {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+        .nf-brand {display:flex;align-items:center;gap:10px}
+        .nf-brand-icon {width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#a4e85a,#477d27);color:#14220c}
+        .nf-brand strong {display:block;font-size:17px}
+        .nf-brand small {display:block;margin-top:3px;color:#9caa91;font-size:10px}
+        .nf-top-link {display:flex;align-items:center;gap:7px;padding:10px 12px;border:1px solid #4d623c;border-radius:11px;background:#192219;color:#dff7c9;font-size:10px;font-weight:850;text-decoration:none}
+        .nf-hero {display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:center;overflow:hidden;padding:clamp(20px,4vw,36px);border:1px solid #587344;border-radius:23px;background:radial-gradient(circle at 85% 15%,#8dc45c35,transparent 36%),linear-gradient(135deg,#202d1b,#100f14 75%)}
+        .nf-kicker {display:inline-flex;align-items:center;gap:7px;color:#c4f66a;font-size:10px;font-weight:900;letter-spacing:1.2px}
+        .nf-hero h1 {margin:13px 0 10px;color:white;font-size:clamp(29px,5vw,48px);line-height:1.08;letter-spacing:-1.6px;font-weight:950}
+        .nf-hero h1 span {color:#c4f66a}
+        .nf-hero p {max-width:490px;color:#c0cbb8;font-size:12px;line-height:1.7}
+        .nf-search {display:flex;align-items:center;gap:10px;max-width:540px;min-height:49px;margin-top:18px;padding:0 13px;border:1px solid #66834e;border-radius:13px;background:#10140e;color:#c4f66a}
+        .nf-search input {flex:1;min-width:0;border:0;outline:0;background:transparent;color:white;font-size:12px}
+        .nf-search input::placeholder {color:#899681}
+        .nf-search button {border:0;background:transparent;color:#d8e9c9}
+        .nf-nearby {display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:12px}
+        .nf-nearby button,.nf-nearby select {display:flex;align-items:center;gap:6px;min-height:36px;padding:8px 10px;border:1px solid #5b7547;border-radius:10px;background:#1b2818;color:#e2f5d1;font-size:10px;font-weight:850}
+        .nf-nearby button.selected {background:#2d4723;border-color:#a3e635}
+        .nf-nearby button:disabled {opacity:.6}
+        .nf-nearby label {display:flex;align-items:center;gap:6px;color:#c0cbb8;font-size:10px}
+        .nf-location-error {color:#ffc1d0;font-size:10px}
+        .nf-hero-art {position:relative;display:grid;place-items:center;min-height:220px}
+        .nf-orbit {position:absolute;width:190px;height:190px;border:1px solid #a1d17b55;border-radius:50%}
+        .nf-orbit.inner {width:140px;height:140px;border-style:dashed}
+        .nf-art-center {width:110px;height:110px;display:grid;place-items:center;border:1px solid #a5d77d;border-radius:33px;background:linear-gradient(145deg,#527b38,#263c20);color:#d4ff9a;box-shadow:0 20px 55px #0007}
+        .nf-float {position:absolute;display:grid;place-items:center;width:42px;height:42px;border:1px solid #688651;border-radius:13px;background:#202c1d;color:#d5f5b7;box-shadow:0 9px 25px #0005}
+        .nf-float.a {top:12px;left:20%}.nf-float.b {top:35%;right:5%}.nf-float.c {bottom:25%;left:5%}.nf-float.d {bottom:5px;right:24%}
+        .nf-art-caption {position:absolute;bottom:-2px;display:grid;gap:4px;text-align:center}
+        .nf-art-caption strong {font-size:11px;color:#e4f4d7}.nf-art-caption small {font-size:9px;color:#a5b39a}
+        .nf-trust {display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:15px 0 23px}
+        .nf-trust-card {display:flex;align-items:center;gap:9px;min-width:0;padding:11px;border:1px solid #35452d;border-radius:13px;background:#151c13}
+        .nf-trust-icon {flex:0 0 31px;width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#293d21;color:#c4f66a}
+        .nf-trust-card strong {display:block;color:#eff8e8;font-size:10px}.nf-trust-card small {display:block;margin-top:3px;color:#9eaa96;font-size:9px}
+        .nf-section-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 13px}
+        .nf-section-head h2 {margin:4px 0 0;font-size:20px}
+        .nf-section-head small {color:#a99bb9;font-size:10px}
+        .nf-categories {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:13px 0 25px}
+        .nf-category {position:relative;display:grid;justify-items:start;gap:9px;min-height:100px;padding:12px;border:1px solid #3c5233;border-radius:14px;background:linear-gradient(145deg,#202b1c,#151a13);color:#f0f7e9;text-align:left}
+        .nf-category span {width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#304526;color:#c4f66a}
+        .nf-category strong {font-size:10px;font-weight:850}
+        .nf-category.active {border-color:#a3e635;background:linear-gradient(145deg,#2c4421,#182017)}
+        .nf-category-arrow {position:absolute;right:9px;bottom:10px;color:#9aaf88}
+        .nf-list-head {display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:13px}
+        .nf-list-head h2 {margin:4px 0;font-size:20px}
+        .nf-list-head p {margin:5px 0 0;color:#9eaa96;font-size:10px}
+        .nf-count {text-align:right}.nf-count strong {display:block;color:#c4f66a;font-size:23px}.nf-count small {color:#9eaa96;font-size:9px}
+        .nf-filter {display:flex;align-items:center;gap:9px;margin:12px 0}
+        .nf-filter-scroll {display:flex;flex:1;gap:7px;overflow-x:auto;scrollbar-width:none}
+        .nf-filter-scroll::-webkit-scrollbar {display:none}
+        .nf-filter-chip {flex:0 0 auto;padding:9px 12px;border:1px solid #405436;border-radius:10px;background:#171e15;color:#c9d6c0;font-size:10px;font-weight:800}
+        .nf-filter-chip.active {border-color:#a3e635;background:#304523;color:#f3ffe8}
+        .nf-reset {display:flex;align-items:center;gap:5px;flex:0 0 auto;padding:9px 10px;border:1px solid #4a5d3d;border-radius:10px;background:#202b1b;color:#dff1d0;font-size:10px;font-weight:800}
+        .nf-results {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+        .nf-result-wrap {min-width:0}
+        .nf-distance {display:flex;align-items:center;gap:5px;margin:7px 0;color:#c4f66a;font-size:10px;font-weight:850}
+        .nf-state {min-height:145px;display:grid;place-content:center;justify-items:center;gap:10px;padding:24px;border:1px dashed #536b43;border-radius:16px;background:#151b13;text-align:center}
+        .nf-state p {max-width:360px;color:#a9b49f;font-size:11px;line-height:1.6}
+        .nf-state button {padding:10px 13px;border:1px solid #779b58;border-radius:10px;background:#2c4421;color:#eaffdc;font-size:10px;font-weight:850}
+        .nf-professional-cta {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px;padding:21px;border:1px solid #536d40;border-radius:18px;background:linear-gradient(110deg,#26371e,#171b14)}
+        .nf-professional-cta h2 {margin:6px 0;font-size:18px;color:#f4ffed}
+        .nf-professional-cta p {max-width:570px;margin:0;color:#b5c2aa;font-size:11px;line-height:1.6}
+        .nf-professional-cta a {display:flex;align-items:center;gap:7px;flex:0 0 auto;padding:12px 15px;border-radius:11px;background:#c4f66a;color:#18240e;font-size:11px;font-weight:950;text-decoration:none}
+        @media(max-width:850px) {.nf-categories{grid-template-columns:repeat(3,minmax(0,1fr))}.nf-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+        @media(max-width:650px) {.nf-hero{grid-template-columns:1fr}.nf-hero-art{min-height:190px}.nf-trust{grid-template-columns:1fr}.nf-professional-cta{align-items:flex-start;flex-direction:column}}
+        @media(max-width:430px) {.nf-categories{grid-template-columns:repeat(2,minmax(0,1fr))}.nf-results{grid-template-columns:1fr}.nf-category{min-height:88px}}
       `}</style>
 
-      <section className="marketplace-hero fix-hero naijafix-hero">
-        <div className="fix-hero-copy">
-          <span className="section-kicker">AFRINET · NAIJAFIX</span>
-
-          <h1>
-            Find trusted people
-            <br />
-            to get things <span>done.</span>
-          </h1>
-
-          <p>
-            Connect with skilled professionals around Nigeria. Compare
-            services, explore work samples, check ratings and book the right
-            person for your job.
-          </p>
-
-          <div className="fix-hero-trust">
-            <span>
-              <ShieldCheck size={15} />
-              Admin-reviewed listings
-            </span>
-            <span>
-              <Star size={15} />
-              Customer ratings
-            </span>
-          </div>
-
-          <div className="marketplace-search fix-search">
-            <Search size={19} />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="What service do you need?"
-              aria-label="Search services and professionals"
-            />
-
-            {search && (
-              <button
-                type="button"
-                className="fix-clear-search"
-                onClick={() => setSearch("")}
-                aria-label="Clear search"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-
-          <div className="fix-location-tools">
-            <button
-              type="button"
-              className={`fix-nearby-button ${nearbyOnly ? "selected" : ""}`}
-              onClick={nearbyOnly ? () => setNearbyOnly(false) : enableNearby}
-              disabled={locationBusy}
-            >
-              <LocateFixed size={16} />
-              {locationBusy
-                ? "Finding your location..."
-                : nearbyOnly
-                  ? "Nearby filter on"
-                  : "Find professionals near me"}
-            </button>
-
-            {nearbyOnly && (
-              <label className="fix-radius-control">
-                Within
-                <select
-                  value={radius}
-                  onChange={(event) => setRadius(event.target.value)}
-                >
-                  <option value="5">5 km</option>
-                  <option value="10">10 km</option>
-                  <option value="25">25 km</option>
-                  <option value="50">50 km</option>
-                  <option value="100">100 km</option>
-                </select>
-              </label>
-            )}
-          </div>
-
-          {locationError && (
-            <p className="fix-location-error" role="alert">
-              {locationError}
-            </p>
-          )}
+      <header className="nf-top">
+        <div className="nf-brand">
+          <span className="nf-brand-icon"><Wrench size={22}/></span>
+          <div><strong>NaijaFix</strong><small>Find trusted local professionals</small></div>
         </div>
+        <Link to="/bookings" className="nf-top-link"><CalendarDays size={15}/> My bookings</Link>
+      </header>
 
-        <div className="fix-hero-art" aria-hidden="true">
-          <div className="fix-hero-orbit fix-orbit-one" />
-          <div className="fix-hero-orbit fix-orbit-two" />
-          <div className="fix-hero-center">
-            <Wrench size={48} />
+      <section className="nf-hero">
+        <div>
+          <span className="nf-kicker"><Sparkles size={14}/> AFRINET SERVICES</span>
+          <h1>Get the right help.<br/><span>Get it done.</span></h1>
+          <p>
+            Discover skilled professionals, compare their services and
+            portfolios, and book trusted people for the work you need.
+          </p>
+          <label className="nf-search">
+            <Search size={18}/>
+            <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="What service do you need?" aria-label="Search services"/>
+            {search && <button type="button" onClick={()=>setSearch("")} aria-label="Clear search"><X size={16}/></button>}
+          </label>
+          <div className="nf-nearby">
+            <button type="button" className={nearbyOnly?"selected":""} onClick={nearbyOnly?()=>setNearbyOnly(false):enableNearby} disabled={locationBusy}>
+              <LocateFixed size={14}/>{locationBusy?"Finding you...":nearbyOnly?"Nearby filter on":"Find professionals near me"}
+            </button>
+            {nearbyOnly && <label>Within
+              <select value={radius} onChange={e=>setRadius(e.target.value)}>
+                <option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option>
+              </select>
+            </label>}
           </div>
-          <span className="fix-floating-icon fix-float-one">
-            <Zap size={21} />
-          </span>
-          <span className="fix-floating-icon fix-float-two">
-            <Hammer size={21} />
-          </span>
-          <span className="fix-floating-icon fix-float-three">
-            <Paintbrush size={21} />
-          </span>
-          <span className="fix-floating-icon fix-float-four">
-            <Droplets size={21} />
-          </span>
-          <div className="fix-hero-caption">
-            <strong>Local skills. Real solutions.</strong>
-            <span>Discover professionals across Nigeria.</span>
-          </div>
+          {locationError && <p className="nf-location-error" role="alert">{locationError}</p>}
+        </div>
+        <div className="nf-hero-art" aria-hidden="true">
+          <div className="nf-orbit"/><div className="nf-orbit inner"/>
+          <div className="nf-art-center"><Wrench size={46}/></div>
+          <span className="nf-float a"><Zap size={19}/></span>
+          <span className="nf-float b"><Hammer size={19}/></span>
+          <span className="nf-float c"><Paintbrush size={19}/></span>
+          <span className="nf-float d"><Droplets size={19}/></span>
+          <div className="nf-art-caption"><strong>Local skills. Real solutions.</strong><small>Professionals across Nigeria</small></div>
         </div>
       </section>
 
-      <section className="fix-category-section">
-        <div className="section-heading">
-          <div>
-            <span className="section-kicker">BROWSE BY CATEGORY</span>
-            <h2>What do you need done?</h2>
-          </div>
-          <span className="fix-category-hint">Choose a service</span>
-        </div>
+      <section className="nf-trust">
+        <div className="nf-trust-card"><span className="nf-trust-icon"><ShieldCheck size={16}/></span><div><strong>Reviewed listings</strong><small>Discover approved services</small></div></div>
+        <div className="nf-trust-card"><span className="nf-trust-icon"><Star size={16}/></span><div><strong>Customer ratings</strong><small>Compare professional reviews</small></div></div>
+        <div className="nf-trust-card"><span className="nf-trust-icon"><CalendarDays size={16}/></span><div><strong>Easy booking</strong><small>Request a suitable time</small></div></div>
+      </section>
 
-        <div className="fix-category-grid">
-          {featuredCategories.map(({ name, icon: Icon }) => (
-            <button
-              key={name}
-              type="button"
-              className={`fix-category-tile ${
-                category === name ? "active" : ""
-              }`}
-              onClick={() => setCategory(name)}
-            >
-              <span><Icon size={21} /></span>
-              <strong>{name}</strong>
-              <ArrowRight size={15} className="fix-category-arrow" />
+      <section>
+        <div className="nf-section-head">
+          <div><span className="nf-kicker">FIND THE RIGHT EXPERT</span><h2>Browse services</h2></div>
+          <small>{serviceCategories.length} categories</small>
+        </div>
+        <div className="nf-categories">
+          {featuredCategories.map(({name,icon:Icon})=>(
+            <button key={name} type="button" className={`nf-category ${category===name?"active":""}`} onClick={()=>setCategory(name)}>
+              <span><Icon size={19}/></span><strong>{name}</strong><ArrowRight size={14} className="nf-category-arrow"/>
             </button>
           ))}
         </div>
       </section>
 
-      <section className="marketplace-section fix-listings-section">
-        <div className="section-heading fix-listing-heading">
+      <section>
+        <div className="nf-list-head">
           <div>
-            <span className="section-kicker">DISCOVER TALENT</span>
-            <h2>
-              {nearbyOnly
-                ? "Professionals near you"
-                : category === "All services"
-                  ? "Available professionals"
-                  : `${category} professionals`}
-            </h2>
-            <p className="fix-listing-subtitle">
-              Listings are reviewed before publication.
-            </p>
+            <span className="nf-kicker">PROFESSIONAL DIRECTORY</span>
+            <h2>{nearbyOnly?"Professionals near you":category==="All services"?"Available professionals":`${category} professionals`}</h2>
+            <p>Explore services, work samples and professional profiles.</p>
           </div>
-
-          <div className="fix-listing-count">
-            <strong>{visibleServices.length}</strong>
-            <span>services</span>
-          </div>
+          <div className="nf-count"><strong>{visibleServices.length}</strong><small>services</small></div>
         </div>
 
-        <div className="fix-filter-row">
-          <div className="category-scroller">
-            {categories.map(({ name }) => (
-              <button
-                key={name}
-                type="button"
-                className={`category-chip ${
-                  category === name ? "active" : ""
-                }`}
-                onClick={() => setCategory(name)}
-              >
-                {name}
-              </button>
+        <div className="nf-filter">
+          <div className="nf-filter-scroll">
+            {categories.map(({name})=>(
+              <button key={name} type="button" className={`nf-filter-chip ${category===name?"active":""}`} onClick={()=>setCategory(name)}>{name}</button>
             ))}
           </div>
-
-          <button
-            type="button"
-            className="fix-reset-filter"
-            onClick={() => {
-              setCategory("All services");
-              setSearch("");
-              setNearbyOnly(false);
-            }}
-          >
-            <SlidersHorizontal size={14} />
-            Reset
+          <button type="button" className="nf-reset" onClick={()=>{setCategory("All services");setSearch("");setNearbyOnly(false);}}>
+            <SlidersHorizontal size={13}/> Reset
           </button>
         </div>
 
         {loading ? (
-          <div className="marketplace-message">
-            <div className="auth-spinner" />
-            <p>Finding approved professionals...</p>
-          </div>
+          <div className="nf-state"><RefreshCw size={22}/><p>Finding approved professionals...</p></div>
         ) : error ? (
-          <div className="marketplace-message error-message">
-            <h3>We couldn't load the services</h3>
-            <p>{error}</p>
-            <button
-              type="button"
-              className="primary-action"
-              onClick={() => setRetryKey((value) => value + 1)}
-            >
-              Try again
-            </button>
-          </div>
-        ) : visibleServices.length === 0 ? (
-          <div className="marketplace-empty fix-empty-state">
-            <span className="fix-empty-icon"><Wrench size={28} /></span>
-            <h3>No matching professionals yet</h3>
-            <p>
-              Try another category or search term. More approved professionals
-              will appear here as they join NaijaFix.
-            </p>
-            <button
-              type="button"
-              className="primary-action"
-              onClick={() => {
-                setSearch("");
-                setCategory("All services");
-                setNearbyOnly(false);
-              }}
-            >
-              Show all services
-            </button>
-          </div>
+          <div className="nf-state"><h3>Services couldn't load</h3><p>{error}</p><button type="button" onClick={()=>setRetryKey(v=>v+1)}>Try again</button></div>
+        ) : visibleServices.length===0 ? (
+          <div className="nf-state"><Wrench size={28}/><h3>No matching professionals yet</h3><p>Try another category or search term. New approved services will appear here.</p><button type="button" onClick={()=>{setSearch("");setCategory("All services");setNearbyOnly(false);}}>Show all services</button></div>
         ) : (
-          <div className="fix-grid">
-            {visibleServices.map((service) => (
-              <div key={service.id} className="fix-service-card-wrap">
-                <ServiceCard service={service} />
-
-                {nearbyOnly && service.distance_km != null && (
-                  <span className="fix-distance-label">
-                    <MapPin size={12} />
-                    {service.distance_km} km away
-                  </span>
-                )}
+          <div className="nf-results">
+            {visibleServices.map(service=>(
+              <div className="nf-result-wrap" key={service.id}>
+                <ServiceCard service={service}/>
+                {nearbyOnly && service.distance_km!=null && <span className="nf-distance"><MapPin size={12}/>{service.distance_km} km away</span>}
               </div>
             ))}
           </div>
         )}
       </section>
 
-      <section className="fix-professional-cta">
+      <section className="nf-professional-cta">
         <div>
-          <span className="section-kicker">ARE YOU A PROFESSIONAL?</span>
-          <h2>Let customers discover your skills.</h2>
-          <p>
-            Create your professional profile, set your work hours, upload
-            portfolio samples and submit your service listing for review.
-          </p>
+          <span className="nf-kicker">ARE YOU A PROFESSIONAL?</span>
+          <h2>Turn your skills into bookings.</h2>
+          <p>Create your professional profile, add services and portfolio photos, set your working hours and let customers find you.</p>
         </div>
-
-        <Link to="/professional/services/new" className="primary-action">
-          List your service
-          <ArrowRight size={16} />
-        </Link>
+        <Link to="/professional/services/new">List your service <ArrowRight size={15}/></Link>
       </section>
     </main>
   );

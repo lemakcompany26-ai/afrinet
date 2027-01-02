@@ -25,7 +25,6 @@ import AuthCallbackPage from "./pages/AuthCallbackPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import CompleteProfilePage from "./pages/CompleteProfilePage";
 
-import AccountPage from "./pages/AccountPage";
 import NaijaFixPage from "./pages/NaijaFixPage";
 import NaijaTradePage from "./pages/NaijaTradePage";
 import ServiceDetailsPage from "./pages/ServiceDetailsPage";
@@ -54,6 +53,14 @@ import FreelancerPayoutPage from "./pages/FreelancerPayoutPage";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminFinancePage from "./pages/AdminFinancePage";
 
+import WorkspaceEntryPage from "./workspaces/pages/WorkspaceEntryPage";
+import WorkspaceSwitcherPage from "./workspaces/pages/WorkspaceSwitcherPage";
+import WorkspaceRoleGuard from "./workspaces/components/WorkspaceRoleGuard";
+
+import CustomerDashboard from "./workspaces/pages/CustomerDashboard";
+import ProfessionalDashboard from "./workspaces/pages/ProfessionalDashboard";
+import SellerDashboard from "./workspaces/pages/SellerDashboard";
+
 type AdminStatus = "checking" | "allowed" | "denied" | "error";
 
 function OptionalMarketplaceShell() {
@@ -71,10 +78,12 @@ function AdminGate({ children }: { children: ReactNode }) {
 
     async function verifyAdmin() {
       if (loading) return;
+
       if (!user) {
         if (active) setStatus("denied");
         return;
       }
+
       if (!supabase) {
         if (active) {
           setMessage("AFRINET Supabase is not configured.");
@@ -84,6 +93,7 @@ function AdminGate({ children }: { children: ReactNode }) {
       }
 
       setStatus("checking");
+
       try {
         const { data, error } = await supabase
           .from("user_roles")
@@ -93,34 +103,54 @@ function AdminGate({ children }: { children: ReactNode }) {
           .maybeSingle();
 
         if (error) throw error;
+
         if (active) setStatus(data ? "allowed" : "denied");
       } catch (err) {
         if (active) {
-          setMessage(err instanceof Error ? err.message : "Administrator verification failed.");
+          setMessage(
+            err instanceof Error
+              ? err.message
+              : "Administrator verification failed."
+          );
           setStatus("error");
         }
       }
     }
 
     void verifyAdmin();
-    return () => { active = false; };
+
+    return () => {
+      active = false;
+    };
   }, [user, loading]);
 
   if (loading || status === "checking") {
-    return <main className="auth-loading"><div className="auth-spinner" /><p>Verifying administrator access...</p></main>;
+    return (
+      <main className="auth-loading">
+        <div className="auth-spinner" />
+        <p>Verifying administrator access...</p>
+      </main>
+    );
   }
-  if (status === "denied") return <Navigate to="/account" replace />;
+
+  if (status === "denied") {
+    return <Navigate to="/account" replace />;
+  }
+
   if (status === "error") {
     return (
       <main className="auth-page">
         <section className="auth-card">
           <h1>Administrator verification failed</h1>
           <p className="auth-description">{message}</p>
-          <Link to="/account" className="button button-primary">Return to AFRINET</Link>
+          <Link to="/account" className="button button-primary">
+            Return to AFRINET
+          </Link>
         </section>
       </main>
     );
   }
+
   return <>{children}</>;
 }
 
@@ -133,7 +163,12 @@ function AdminDashboardRoute() {
     navigate("/login", { replace: true });
   }
 
-  return <AdminDashboard email={user?.email ?? "Administrator"} onSignOut={handleSignOut} />;
+  return (
+    <AdminDashboard
+      email={user?.email ?? "Administrator"}
+      onSignOut={handleSignOut}
+    />
+  );
 }
 
 function NotFoundPage() {
@@ -143,7 +178,9 @@ function NotFoundPage() {
       <span className="section-kicker">PAGE NOT FOUND</span>
       <h1>This page isn't available.</h1>
       <p>The page may have moved, or the address may be incorrect.</p>
-      <Link to="/" className="button button-primary">Return home</Link>
+      <Link to="/" className="button button-primary">
+        Return home
+      </Link>
     </main>
   );
 }
@@ -153,6 +190,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
 
+      {/* Authentication */}
       <Route path="/login" element={<SignInPage />} />
       <Route path="/register" element={<SignUpPage />} />
       <Route path="/verify-registration" element={<VerifyRegistrationPage />} />
@@ -163,43 +201,144 @@ export default function App() {
       <Route path="/signin" element={<Navigate to="/login" replace />} />
       <Route path="/signup" element={<Navigate to="/register" replace />} />
 
+      {/* Public marketplace */}
       <Route element={<OptionalMarketplaceShell />}>
         <Route path="/naijafix" element={<NaijaFixPage />} />
         <Route path="/naijafix/service/:id" element={<ServiceDetailsPage />} />
-        <Route path="/naijafix/professional/:professionalId" element={<ProfessionalProfilePage />} />
+        <Route
+          path="/naijafix/professional/:professionalId"
+          element={<ProfessionalProfilePage />}
+        />
         <Route path="/naijatrade" element={<NaijaTradePage />} />
-        <Route path="/naijatrade/product/:id" element={<TradeProductDetailsPage />} />
-        <Route path="/naijatrade/seller/:sellerId" element={<TradeSellerStorefrontPage />} />
+        <Route
+          path="/naijatrade/product/:id"
+          element={<TradeProductDetailsPage />}
+        />
+        <Route
+          path="/naijatrade/seller/:sellerId"
+          element={<TradeSellerStorefrontPage />}
+        />
       </Route>
 
+      {/* Authenticated pages */}
       <Route element={<AuthGuard />}>
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/complete-profile" element={<CompleteProfilePage />} />
 
         <Route element={<OnboardingGuard />}>
+          {/* New three-workspace architecture */}
+          <Route path="/account" element={<WorkspaceEntryPage />} />
+          <Route path="/workspace" element={<WorkspaceEntryPage />} />
+          <Route
+            path="/workspace/switch"
+            element={<WorkspaceSwitcherPage />}
+          />
+
+          <Route
+            path="/workspace/customer"
+            element={
+              <WorkspaceRoleGuard role="customer">
+                <CustomerDashboard />
+              </WorkspaceRoleGuard>
+            }
+          />
+
+          <Route
+            path="/workspace/professional"
+            element={
+              <WorkspaceRoleGuard role="professional">
+                <ProfessionalDashboard />
+              </WorkspaceRoleGuard>
+            }
+          />
+
+          <Route
+            path="/workspace/seller"
+            element={
+              <WorkspaceRoleGuard role="seller">
+                <SellerDashboard />
+              </WorkspaceRoleGuard>
+            }
+          />
+
+          {/* Existing account features retained */}
           <Route element={<AppShell />}>
-            <Route path="/account" element={<AccountPage />} />
             <Route path="/wallet" element={<WalletDashboardPage />} />
             <Route path="/wallet/fund" element={<WalletFundingPage />} />
             <Route path="/freelancer/payout" element={<FreelancerPayoutPage />} />
+
             <Route path="/bookings" element={<BookingsPage />} />
-            <Route path="/naijafix/service/:id/book" element={<BookingCreatePage />} />
-            <Route path="/professional/services" element={<ProfessionalServicesPage />} />
-            <Route path="/professional/services/new" element={<ProfessionalServicesPage />} />
+            <Route
+              path="/naijafix/service/:id/book"
+              element={<BookingCreatePage />}
+            />
+
+            <Route
+              path="/professional/services"
+              element={<ProfessionalServicesPage />}
+            />
+            <Route
+              path="/professional/services/new"
+              element={<ProfessionalServicesPage />}
+            />
+            <Route path="/professional/profile" element={<ProfilePage />} />
+
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/inbox" element={<InboxPage />} />
             <Route path="/messages/:id" element={<MessagePage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
-            <Route path="/naijatrade/checkout/:id" element={<TradeCheckoutPage />} />
-            <Route path="/naijatrade/orders" element={<TradeOrdersPage />} />
-            <Route path="/naijatrade/orders/:id" element={<TradeOrderDetailsPage />} />
+
+            <Route
+              path="/naijatrade/checkout/:id"
+              element={<TradeCheckoutPage />}
+            />
+            <Route
+              path="/naijatrade/orders"
+              element={<TradeOrdersPage />}
+            />
+            <Route
+              path="/naijatrade/orders/:id"
+              element={<TradeOrderDetailsPage />}
+            />
+
+            {/* Compatibility aliases for the new dashboard links */}
+            <Route
+              path="/trade/orders"
+              element={<Navigate to="/naijatrade/orders" replace />}
+            />
+            <Route
+              path="/trade/order/:id"
+              element={<TradeOrderDetailsPage />}
+            />
+
             <Route path="/seller/store" element={<TradeStorePage />} />
-            <Route path="/seller/products" element={<TradeSellerProductsPage />} />
+            <Route
+              path="/seller/products"
+              element={<TradeSellerProductsPage />}
+            />
+            <Route
+              path="/seller/products/new"
+              element={<TradeSellerProductsPage />}
+            />
           </Route>
         </Route>
 
-        <Route path="/admin" element={<AdminGate><AdminDashboardRoute /></AdminGate>} />
-        <Route path="/admin/finance" element={<AdminGate><AdminFinancePage /></AdminGate>} />
+        <Route
+          path="/admin"
+          element={
+            <AdminGate>
+              <AdminDashboardRoute />
+            </AdminGate>
+          }
+        />
+        <Route
+          path="/admin/finance"
+          element={
+            <AdminGate>
+              <AdminFinancePage />
+            </AdminGate>
+          }
+        />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

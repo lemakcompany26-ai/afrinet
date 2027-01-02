@@ -52,6 +52,7 @@ import FreelancerPayoutPage from "./pages/FreelancerPayoutPage";
 
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminFinancePage from "./pages/AdminFinancePage";
+import AdminNaijaFixSettingsPage from "./pages/AdminNaijaFixSettingsPage";
 
 import WorkspaceEntryPage from "./workspaces/pages/WorkspaceEntryPage";
 import WorkspaceSwitcherPage from "./workspaces/pages/WorkspaceSwitcherPage";
@@ -117,6 +118,7 @@ function AdminGate({ children }: { children: ReactNode }) {
     }
 
     void verifyAdmin();
+
     return () => {
       active = false;
     };
@@ -131,7 +133,9 @@ function AdminGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (status === "denied") return <Navigate to="/account" replace />;
+  if (status === "denied") {
+    return <Navigate to="/account" replace />;
+  }
 
   if (status === "error") {
     return (
@@ -188,7 +192,10 @@ export default function App() {
 
       <Route path="/login" element={<SignInPage />} />
       <Route path="/register" element={<SignUpPage />} />
-      <Route path="/verify-registration" element={<VerifyRegistrationPage />} />
+      <Route
+        path="/verify-registration"
+        element={<VerifyRegistrationPage />}
+      />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/auth/callback" element={<AuthCallbackPage />} />
@@ -198,11 +205,15 @@ export default function App() {
 
       <Route element={<OptionalMarketplaceShell />}>
         <Route path="/naijafix" element={<NaijaFixPage />} />
-        <Route path="/naijafix/service/:id" element={<ServiceDetailsPage />} />
+        <Route
+          path="/naijafix/service/:id"
+          element={<ServiceDetailsPage />}
+        />
         <Route
           path="/naijafix/professional/:professionalId"
           element={<ProfessionalProfilePage />}
         />
+
         <Route path="/naijatrade" element={<NaijaTradePage />} />
         <Route
           path="/naijatrade/product/:id"
@@ -221,7 +232,10 @@ export default function App() {
         <Route element={<OnboardingGuard />}>
           <Route path="/account" element={<WorkspaceEntryPage />} />
           <Route path="/workspace" element={<WorkspaceEntryPage />} />
-          <Route path="/workspace/switch" element={<WorkspaceSwitcherPage />} />
+          <Route
+            path="/workspace/switch"
+            element={<WorkspaceSwitcherPage />}
+          />
           <Route
             path="/workspace/settings"
             element={<WorkspaceSettingsPage />}
@@ -257,12 +271,18 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route path="/wallet" element={<WalletDashboardPage />} />
             <Route path="/wallet/fund" element={<WalletFundingPage />} />
-            <Route path="/freelancer/payout" element={<FreelancerPayoutPage />} />
+            <Route
+              path="/freelancer/payout"
+              element={<FreelancerPayoutPage />}
+            />
+
             <Route path="/bookings" element={<BookingsPage />} />
+
             <Route
               path="/naijafix/service/:id/book"
               element={<BookingCreatePage />}
             />
+
             <Route
               path="/professional/services"
               element={<ProfessionalServicesPage />}
@@ -271,28 +291,39 @@ export default function App() {
               path="/professional/services/new"
               element={<ProfessionalServicesPage />}
             />
+
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/inbox" element={<InboxPage />} />
             <Route path="/messages/:id" element={<MessagePage />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route
+              path="/notifications"
+              element={<NotificationsPage />}
+            />
+
             <Route
               path="/naijatrade/checkout/:id"
               element={<TradeCheckoutPage />}
             />
-            <Route path="/naijatrade/orders" element={<TradeOrdersPage />} />
+            <Route
+              path="/naijatrade/orders"
+              element={<TradeOrdersPage />}
+            />
             <Route
               path="/naijatrade/orders/:id"
               element={<TradeOrderDetailsPage />}
             />
+
             <Route path="/seller/store" element={<TradeStorePage />} />
             <Route
               path="/seller/products"
               element={<TradeSellerProductsPage />}
             />
+
             <Route
               path="/professional/profile"
               element={<ProfilePage />}
             />
+
             <Route path="/trade/orders" element={<TradeOrdersPage />} />
             <Route
               path="/trade/order/:id"
@@ -309,11 +340,21 @@ export default function App() {
             </AdminGate>
           }
         />
+
         <Route
           path="/admin/finance"
           element={
             <AdminGate>
               <AdminFinancePage />
+            </AdminGate>
+          }
+        />
+
+        <Route
+          path="/admin/naijafix-settings"
+          element={
+            <AdminGate>
+              <AdminNaijaFixSettingsPage />
             </AdminGate>
           }
         />

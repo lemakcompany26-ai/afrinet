@@ -6,7 +6,7 @@ import {
   Package, RefreshCw, Search, Settings, ShieldCheck, Store, Tags,
   Users, Wallet, X, AlertTriangle, Star, CalendarDays,
 } from "lucide-react";
-import { requireSupabase } from "../lib/supabase";
+import { requireAdminSupabase as requireSupabase } from "../lib/adminSupabase";
 import "./AdminControlCenterPage.css";
 
 type RowData = Record<string, any>;

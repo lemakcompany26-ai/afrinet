@@ -1,12 +1,12 @@
 import {
-  CheckCircle2,
   Clock3,
+  ShieldCheck,
   AlertCircle,
-  FileText,
+  FileCheck2,
   XCircle,
 } from "lucide-react";
 
-export type VerificationStatus =
+export type IdentityStatus =
   | "draft"
   | "pending"
   | "under_review"
@@ -15,84 +15,65 @@ export type VerificationStatus =
   | "rejected";
 
 interface Props {
-  status: VerificationStatus;
-  rejectionReason?: string | null;
-  actionMessage?: string | null;
+  status: IdentityStatus;
+  message?: string;
 }
 
-const statusInfo: Record<
-  VerificationStatus,
-  {
-    title: string;
-    description: string;
-    className: string;
-    Icon: typeof Clock3;
-  }
-> = {
+const statusDetails = {
   draft: {
     title: "Not submitted",
-    description: "Complete the required information and submit for review.",
-    className: "status-draft",
-    Icon: FileText,
+    description: "Complete your verification information to submit it.",
+    Icon: FileCheck2,
+    color: "neutral",
   },
   pending: {
-    title: "Pending",
-    description: "Your submission is waiting for review.",
-    className: "status-pending",
+    title: "Pending submission review",
+    description: "Your verification submission is waiting for review.",
     Icon: Clock3,
+    color: "blue",
   },
   under_review: {
     title: "Under review",
-    description: "The AFRINET team is reviewing your submission.",
-    className: "status-review",
-    Icon: Clock3,
+    description: "Your submitted information is being checked.",
+    Icon: ShieldCheck,
+    color: "violet",
   },
   action_required: {
     title: "Action required",
-    description: "Please update the information requested below.",
-    className: "status-action",
+    description: "Please review the requested changes and submit again.",
     Icon: AlertCircle,
+    color: "orange",
   },
   approved: {
-    title: "Approved",
-    description: "Your verification has been approved.",
-    className: "status-approved",
-    Icon: CheckCircle2,
+    title: "Verification approved",
+    description: "Your identity verification has been approved.",
+    Icon: ShieldCheck,
+    color: "green",
   },
   rejected: {
-    title: "Not approved",
-    description: "Your submission was not approved.",
-    className: "status-rejected",
+    title: "Verification not approved",
+    description: "Your submission was not approved. Review the reason below.",
     Icon: XCircle,
+    color: "red",
   },
 };
 
-export default function VerificationStatusCard({
+export default function IdentityStatusCard({
   status,
-  rejectionReason,
-  actionMessage,
+  message,
 }: Props) {
-  const info = statusInfo[status];
-  const Icon = info.Icon;
+  const detail = statusDetails[status];
+  const Icon = detail.Icon;
 
   return (
-    <section className={`verification-status-card ${info.className}`}>
-      <Icon size={25} />
+    <section className={`afrinet-identity-status ${detail.color}`}>
+      <span className="afrinet-identity-status-icon">
+        <Icon size={24} />
+      </span>
+
       <div>
-        <strong>{info.title}</strong>
-        <p>{info.description}</p>
-
-        {rejectionReason && (
-          <p>
-            <strong>Review feedback:</strong> {rejectionReason}
-          </p>
-        )}
-
-        {actionMessage && (
-          <p>
-            <strong>Required update:</strong> {actionMessage}
-          </p>
-        )}
+        <strong>{detail.title}</strong>
+        <p>{message || detail.description}</p>
       </div>
     </section>
   );

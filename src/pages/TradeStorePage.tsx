@@ -1,8 +1,15 @@
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  Store,
+  ShieldCheck,
+  MapPin,
+  ArrowRight,
+  ImagePlus,
+} from "lucide-react";
 
-import { FormEvent, useEffect, useState } from "react";
-import { Store } from "lucide-react";
 import { getMyTradeStore, saveTradeStore } from "../lib/trade";
 import type { TradeStore } from "../types/trade";
+
 import NigeriaLocationFields, {
   type NigeriaLocationValue,
 } from "../components/NigeriaLocationFields";
@@ -21,14 +28,21 @@ export default function TradeStorePage() {
   const [store, setStore] = useState<TradeStore | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [location, setLocation] = useState<NigeriaLocationValue>(emptyLocation);
+  const [location, setLocation] =
+    useState<NigeriaLocationValue>(emptyLocation);
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
+    let active = true;
+
     getMyTradeStore()
       .then((item) => {
+        if (!active) return;
+
         setStore(item);
         setName(item?.store_name ?? "");
         setDescription(item?.description ?? "");
@@ -46,26 +60,49 @@ export default function TradeStorePage() {
           });
         }
       })
-      .catch((error) => setMessage(error.message))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load your store."
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError("");
+    setNotice("");
 
-    if (!location.location_state || !location.location_lga ||
-        !location.street_address.trim()) {
-      setMessage("Complete your state, LGA and street address.");
+    if (!name.trim()) {
+      setError("Enter your store name.");
+      return;
+    }
+
+    if (
+      !location.location_state ||
+      !location.location_lga ||
+      !location.street_address.trim()
+    ) {
+      setError("Complete your state, LGA and street address.");
       return;
     }
 
     setSaving(true);
-    setMessage("");
 
     try {
       const saved = await saveTradeStore({
-        store_name: name,
-        description,
+        store_name: name.trim(),
+        description: description.trim(),
         location: [
           location.location_area,
           location.location_lga,
@@ -81,11 +118,13 @@ export default function TradeStorePage() {
       });
 
       setStore(saved);
-      setMessage("Your store and location have been saved.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
+      setNotice(
+        "Your store details have been saved. Store approval and product publication remain subject to review."
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
           : "Could not save your store."
       );
     } finally {
@@ -96,57 +135,117 @@ export default function TradeStorePage() {
   if (loading) {
     return (
       <main className="marketplace-page">
-        <p>Loading your store...</p>
+        <div className="auth-loading">
+          <div className="auth-spinner" />
+          <p>Loading your store...</p>
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="marketplace-page trade-form-page">
-      <div className="trade-form-heading">
-        <Store size={28} />
-        <span className="marketplace-eyebrow">SELLER CENTRE</span>
-        <h1>{store ? "Manage your store" : "Open your AFRINET store"}</h1>
+    <main className="marketplace-page trade-form-page afrinet-store-page">
+      <header className="afrinet-store-hero">
+        <span className="afrinet-store-hero-icon">
+          <Store size={29} />
+        </span>
+
+        <span className="marketplace-eyebrow">NAIJATRADE · SELLER CENTRE</span>
+
+        <h1>{store ? "Manage your store" : "Create your store"}</h1>
+
         <p>
-          Set up your business profile so customers can discover your
-          products nearby.
+          Build your business presence and help customers discover
+          your products on AFRINET.
         </p>
-      </div>
 
-      <form className="trade-form" onSubmit={handleSubmit}>
-        <label>
-          Store name
-          <input
-            required
-            minLength={2}
-            maxLength={100}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your business or store name"
+        <div className="afrinet-store-hero-tags">
+          <span><ShieldCheck size={15} /> Store review</span>
+          <span><MapPin size={15} /> Location discovery</span>
+        </div>
+      </header>
+
+      {error && <p className="auth-error" role="alert">{error}</p>}
+      {notice && <p className="auth-success" role="status">{notice}</p>}
+
+      <form className="trade-form afrinet-store-form" onSubmit={handleSubmit}>
+        <section className="afrinet-store-form-section">
+          <div className="afrinet-store-section-heading">
+            <span><Store size={20} /></span>
+            <div>
+              <h2>Store identity</h2>
+              <p>Give your store a recognisable name and description.</p>
+            </div>
+          </div>
+
+          <label>
+            Store name
+            <input
+              required
+              minLength={2}
+              maxLength={100}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="Your business or store name"
+            />
+          </label>
+
+          <label>
+            About your store
+            <textarea
+              maxLength={3000}
+              rows={5}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              placeholder="Describe your business, products and what makes your store different..."
+            />
+          </label>
+
+          <div className="afrinet-store-tip">
+            <ImagePlus size={18} />
+            <span>
+              You can manage your product photos separately in your
+              seller products section.
+            </span>
+          </div>
+        </section>
+
+        <section className="afrinet-store-form-section">
+          <div className="afrinet-store-section-heading">
+            <span><MapPin size={20} /></span>
+            <div>
+              <h2>Business location</h2>
+              <p>Set your location so nearby customers can find you.</p>
+            </div>
+          </div>
+
+          <NigeriaLocationFields
+            value={location}
+            onChange={setLocation}
           />
-        </label>
+        </section>
 
-        <label>
-          About your store
-          <textarea
-            maxLength={3000}
-            rows={4}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe the products you sell..."
-          />
-        </label>
+        <div className="afrinet-store-review-note">
+          <ShieldCheck size={20} />
+          <p>
+            Saving your store information does not automatically
+            approve or publish your store. Admin review and product
+            moderation remain separate.
+          </p>
+        </div>
 
-        <NigeriaLocationFields
-          value={location}
-          onChange={setLocation}
-        />
-
-        <button className="trade-buy-button" disabled={saving}>
-          {saving ? "Saving..." : "Save store and location"}
+        <button
+          className="trade-buy-button afrinet-store-submit"
+          type="submit"
+          disabled={saving}
+        >
+          {saving ? "Saving store..." : (
+            <>
+              Save store details
+              <ArrowRight size={18} />
+            </>
+          )}
         </button>
-
-        {message && <p role="status">{message}</p>}
       </form>
     </main>
   );

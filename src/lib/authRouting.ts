@@ -21,15 +21,18 @@ export function getAccountRole(
   return "customer";
 }
 
+export function accountTypeForRole(role: AccountRole) {
+  if (role === "professional") return "professional" as const;
+  if (role === "seller") return "business" as const;
+  if (role === "both") return "both" as const;
+  return "customer" as const;
+}
+
 export function getProfileCompletionRoute(
   profile: AfrinetProfile | null,
-  user: User
+  _user: User
 ): "/complete-profile" | "/account" {
-  if (profile?.profile_completed === true) {
-    return "/account";
-  }
-
-  // A new Google account may have metadata but no AFRINET profile row yet.
-  // Metadata alone must not be treated as completed onboarding.
-  return "/complete-profile";
+  return profile?.profile_completed === true
+    ? "/account"
+    : "/complete-profile";
 }

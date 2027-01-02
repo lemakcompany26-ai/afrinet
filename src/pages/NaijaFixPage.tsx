@@ -4,7 +4,7 @@ import {
   Search, MapPin, Wrench, Zap, Droplets, CarFront, Hammer,
   Sparkles, Paintbrush, Scale, Utensils, Laptop, Shirt,
   LocateFixed, X, BriefcaseBusiness, ShieldCheck, ArrowRight,
-  SlidersHorizontal, Star, CalendarDays, Clock3, RefreshCw,
+  SlidersHorizontal, Star, CalendarDays, RefreshCw,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";

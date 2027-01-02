@@ -1,15 +1,18 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
-  Link,
-  Navigate,
-  Outlet,
-  Route,
-  Routes,
-  useNavigate,
-} from "react-router-dom";
-
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { useAuth } from "./context/AuthContext";
-import { supabase } from "./lib/supabase";
+import {
+  ADMIN_EMAIL,
+  adminSupabase,
+  clearAdminMfaVerified,
+  isAdminMfaVerified,
+} from "./lib/adminSupabase";
 
 import AuthGuard from "./components/AuthGuard";
 import OnboardingGuard from "./components/OnboardingGuard";
@@ -51,8 +54,7 @@ import WalletFundingPage from "./pages/WalletFundingPage";
 import FreelancerPayoutPage from "./pages/FreelancerPayoutPage";
 
 import AdminDashboard from "./pages/AdminDashboard";
-import AdminFinancePage from "./pages/AdminFinancePage";
-import AdminNaijaFixSettingsPage from "./pages/AdminNaijaFixSettingsPage";
+import AdminLoginPage from "./pages/AdminLoginPage";
 
 import WorkspaceEntryPage from "./workspaces/pages/WorkspaceEntryPage";
 import WorkspaceSwitcherPage from "./workspaces/pages/WorkspaceSwitcherPage";
@@ -69,106 +71,135 @@ function OptionalMarketplaceShell() {
   return user ? <AppShell /> : <Outlet />;
 }
 
-function AdminGate({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+function AdminProtectedRoute() {
+  const navigate = useNavigate();
   const [status, setStatus] = useState<AdminStatus>("checking");
-  const [message, setMessage] = useState("");
+  const [email, setEmail] = useState(ADMIN_EMAIL);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     let active = true;
 
-    async function verifyAdmin() {
-      if (loading) return;
-
-      if (!user) {
-        if (active) setStatus("denied");
-        return;
-      }
-
-      if (!supabase) {
+    async function verifyAdminSession() {
+      if (!adminSupabase) {
         if (active) {
-          setMessage("AFRINET Supabase is not configured.");
+          setErrorMessage("AFRINET admin authentication is not configured.");
           setStatus("error");
         }
         return;
       }
 
-      setStatus("checking");
-
       try {
-        const { data, error } = await supabase
+        const { data, error } = await adminSupabase.auth.getSession();
+
+        if (error) throw error;
+
+        const user = data.session?.user;
+
+        if (!user) {
+          clearAdminMfaVerified();
+          if (active) setStatus("denied");
+          return;
+        }
+
+        if (user.email?.toLowerCase() !== ADMIN_EMAIL) {
+          await adminSupabase.auth.signOut();
+          clearAdminMfaVerified();
+          if (active) setStatus("denied");
+          return;
+        }
+
+        if (!isAdminMfaVerified(user.id)) {
+          if (active) setStatus("denied");
+          return;
+        }
+
+        const { data: role, error: roleError } = await adminSupabase
           .from("user_roles")
           .select("role")
           .eq("user_id", user.id)
           .eq("role", "admin")
           .maybeSingle();
 
-        if (error) throw error;
-        if (active) setStatus(data ? "allowed" : "denied");
-      } catch (err) {
+        if (roleError) throw roleError;
+
+        if (!role) {
+          await adminSupabase.auth.signOut();
+          clearAdminMfaVerified();
+          if (active) setStatus("denied");
+          return;
+        }
+
         if (active) {
-          setMessage(
-            err instanceof Error
-              ? err.message
-              : "Administrator verification failed."
+          setEmail(user.email ?? ADMIN_EMAIL);
+          setStatus("allowed");
+        }
+      } catch (error) {
+        if (active) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : "Could not verify administrator access."
           );
           setStatus("error");
         }
       }
     }
 
-    void verifyAdmin();
+    void verifyAdminSession();
 
     return () => {
       active = false;
     };
-  }, [user, loading]);
+  }, []);
 
-  if (loading || status === "checking") {
+  async function adminSignOut() {
+    clearAdminMfaVerified();
+
+    if (adminSupabase) {
+      await adminSupabase.auth.signOut();
+    }
+
+    navigate("/admin/login", { replace: true });
+  }
+
+  if (status === "checking") {
     return (
       <main className="auth-loading">
         <div className="auth-spinner" />
-        <p>Verifying administrator access...</p>
+        <p>Verifying secure administrator session...</p>
       </main>
     );
   }
 
   if (status === "denied") {
-    return <Navigate to="/account" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   if (status === "error") {
     return (
       <main className="auth-page">
         <section className="auth-card">
-          <h1>Administrator verification failed</h1>
-          <p className="auth-description">{message}</p>
-          <Link to="/account" className="button button-primary">
-            Return to AFRINET
+          <h1>Admin access could not be verified</h1>
+          <p className="auth-description">{errorMessage}</p>
+          <Link to="/admin/login" className="button button-primary">
+            Return to admin login
           </Link>
         </section>
       </main>
     );
   }
 
-  return <>{children}</>;
-}
-
-function AdminDashboardRoute() {
-  const { user, signOut } = useAuth();
-  const navigate = useNavigate();
-
-  async function handleSignOut() {
-    await signOut();
-    navigate("/login", { replace: true });
-  }
-
   return (
     <AdminDashboard
-      email={user?.email ?? "Administrator"}
-      onSignOut={handleSignOut}
+      email={email}
+      onSignOut={adminSignOut}
     />
   );
+}
+
+function CustomerAdminRedirect() {
+  return <Navigate to="/admin" replace />;
 }
 
 function NotFoundPage() {
@@ -202,6 +233,18 @@ export default function App() {
 
       <Route path="/signin" element={<Navigate to="/login" replace />} />
       <Route path="/signup" element={<Navigate to="/register" replace />} />
+
+      {/* Independent admin authentication: not inside customer AuthGuard. */}
+      <Route path="/admin/login" element={<AdminLoginPage />} />
+      <Route path="/admin" element={<AdminProtectedRoute />} />
+      <Route path="/admin/*" element={<AdminProtectedRoute />} />
+
+      {/* Old admin URLs now lead to the protected admin dashboard. */}
+      <Route path="/admin/finance" element={<CustomerAdminRedirect />} />
+      <Route
+        path="/admin/naijafix-settings"
+        element={<CustomerAdminRedirect />}
+      />
 
       <Route element={<OptionalMarketplaceShell />}>
         <Route path="/naijafix" element={<NaijaFixPage />} />
@@ -277,7 +320,6 @@ export default function App() {
             />
 
             <Route path="/bookings" element={<BookingsPage />} />
-
             <Route
               path="/naijafix/service/:id/book"
               element={<BookingCreatePage />}
@@ -331,33 +373,6 @@ export default function App() {
             />
           </Route>
         </Route>
-
-        <Route
-          path="/admin"
-          element={
-            <AdminGate>
-              <AdminDashboardRoute />
-            </AdminGate>
-          }
-        />
-
-        <Route
-          path="/admin/finance"
-          element={
-            <AdminGate>
-              <AdminFinancePage />
-            </AdminGate>
-          }
-        />
-
-        <Route
-          path="/admin/naijafix-settings"
-          element={
-            <AdminGate>
-              <AdminNaijaFixSettingsPage />
-            </AdminGate>
-          }
-        />
       </Route>
 
       <Route path="*" element={<NotFoundPage />} />

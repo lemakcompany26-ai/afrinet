@@ -22,6 +22,7 @@ import AuthGuard from "./components/AuthGuard";
 import OnboardingGuard from "./components/OnboardingGuard";
 import AppShell from "./components/AppShell";
 
+/* Public and authentication pages */
 import LandingPage from "./pages/LandingPage";
 import SignInPage from "./pages/SignInPage";
 import SignUpPage from "./pages/SignUpPage";
@@ -32,13 +33,16 @@ import AuthCallbackPage from "./pages/AuthCallbackPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import CompleteProfilePage from "./pages/CompleteProfilePage";
 
+/* NaijaFix */
 import NaijaFixPage from "./pages/NaijaFixPage";
-import NaijaTradePage from "./pages/NaijaTradePage";
 import ServiceDetailsPage from "./pages/ServiceDetailsPage";
 import BookingCreatePage from "./pages/BookingCreatePage";
 import BookingsPage from "./pages/BookingsPage";
 import ProfessionalServicesPage from "./pages/ProfessionalServicesPage";
+import ProfessionalProfilePage from "./pages/ProfessionalProfilePage";
 
+/* NaijaTrade */
+import NaijaTradePage from "./pages/NaijaTradePage";
 import TradeProductDetailsPage from "./pages/TradeProductDetailsPage";
 import TradeCheckoutPage from "./pages/TradeCheckoutPage";
 import TradeOrdersPage from "./pages/TradeOrdersPage";
@@ -46,13 +50,14 @@ import TradeOrderDetailsPage from "./pages/TradeOrderDetailsPage";
 import TradeStorePage from "./pages/TradeStorePage";
 import TradeSellerProductsPage from "./pages/TradeSellerProductsPage";
 import TradeSellerStorefrontPage from "./pages/TradeSellerStorefrontPage";
-import ProfessionalProfilePage from "./pages/ProfessionalProfilePage";
 
+/* Customer account and communication */
 import ProfilePage from "./pages/ProfilePage";
 import InboxPage from "./pages/InboxPage";
 import MessagePage from "./pages/MessagePage";
 import NotificationsPage from "./pages/NotificationsPage";
 
+/* Wallet and payouts */
 import WalletDashboardPage from "./pages/WalletDashboardPage";
 import WalletFundingPage from "./pages/WalletFundingPage";
 import FreelancerPayoutPage from "./pages/FreelancerPayoutPage";
@@ -61,6 +66,7 @@ import FreelancerPayoutPage from "./pages/FreelancerPayoutPage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import AdminControlCenterPage from "./pages/AdminControlCenterPage";
 
+/* Workspace pages */
 import WorkspaceEntryPage from "./workspaces/pages/WorkspaceEntryPage";
 import WorkspaceSwitcherPage from "./workspaces/pages/WorkspaceSwitcherPage";
 import WorkspaceSettingsPage from "./workspaces/pages/WorkspaceSettingsPage";
@@ -73,6 +79,10 @@ import WorkspaceRoleGuard from "./workspaces/components/WorkspaceRoleGuard";
 
 type AdminStatus = "checking" | "allowed" | "denied" | "error";
 
+/**
+ * Public marketplace pages can be viewed without authentication.
+ * Signed-in users receive the normal application shell.
+ */
 function OptionalMarketplaceShell() {
   const { user } = useAuth();
 
@@ -80,8 +90,8 @@ function OptionalMarketplaceShell() {
 }
 
 /**
- * Independent administrator session.
- * Does not use the customer Supabase authentication session.
+ * Independent administrator authentication.
+ * This does not use the customer authentication session.
  */
 function AdminProtectedRoute() {
   const navigate = useNavigate();
@@ -105,41 +115,51 @@ function AdminProtectedRoute() {
       }
 
       try {
-        const { data, error } = await adminSupabase.auth.getSession();
+        const { data, error } =
+          await adminSupabase.auth.getSession();
 
         if (error) throw error;
 
-        const user = data.session?.user;
+        const adminUser = data.session?.user;
 
-        if (!user) {
+        if (!adminUser) {
           clearAdminMfaVerified();
 
-          if (active) setStatus("denied");
+          if (active) {
+            setStatus("denied");
+          }
           return;
         }
 
         if (
-          user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()
+          adminUser.email?.toLowerCase() !==
+          ADMIN_EMAIL.toLowerCase()
         ) {
           await adminSupabase.auth.signOut();
           clearAdminMfaVerified();
 
-          if (active) setStatus("denied");
+          if (active) {
+            setStatus("denied");
+          }
           return;
         }
 
-        if (!isAdminMfaVerified(user.id)) {
-          if (active) setStatus("denied");
+        if (!isAdminMfaVerified(adminUser.id)) {
+          if (active) {
+            setStatus("denied");
+          }
           return;
         }
 
-        const { data: adminRole, error: roleError } =
-          await adminSupabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", user.id)
-            .eq("role", "admin")
-            .maybeSingle();
+        const {
+          data: adminRole,
+          error: roleError,
+        } = await adminSupabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", adminUser.id)
+          .eq("role", "admin")
+          .maybeSingle();
 
         if (roleError) throw roleError;
 
@@ -147,12 +167,14 @@ function AdminProtectedRoute() {
           await adminSupabase.auth.signOut();
           clearAdminMfaVerified();
 
-          if (active) setStatus("denied");
+          if (active) {
+            setStatus("denied");
+          }
           return;
         }
 
         if (active) {
-          setEmail(user.email ?? ADMIN_EMAIL);
+          setEmail(adminUser.email ?? ADMIN_EMAIL);
           setStatus("allowed");
         }
       } catch (error) {
@@ -227,6 +249,9 @@ function AdminProtectedRoute() {
   );
 }
 
+/**
+ * Application fallback page.
+ */
 function NotFoundPage() {
   return (
     <main className="not-found-page">
@@ -252,11 +277,24 @@ function NotFoundPage() {
 export default function App() {
   return (
     <Routes>
-      {/* Public pages */}
-      <Route path="/" element={<LandingPage />} />
+      {/* =====================================================
+          PUBLIC LANDING AND AUTHENTICATION
+      ====================================================== */}
 
-      <Route path="/login" element={<SignInPage />} />
-      <Route path="/register" element={<SignUpPage />} />
+      <Route
+        path="/"
+        element={<LandingPage />}
+      />
+
+      <Route
+        path="/login"
+        element={<SignInPage />}
+      />
+
+      <Route
+        path="/register"
+        element={<SignUpPage />}
+      />
 
       <Route
         path="/verify-registration"
@@ -288,7 +326,10 @@ export default function App() {
         element={<Navigate to="/register" replace />}
       />
 
-      {/* Separate administrator authentication */}
+      {/* =====================================================
+          SEPARATE ADMINISTRATOR AUTHENTICATION
+      ====================================================== */}
+
       <Route
         path="/admin/login"
         element={<AdminLoginPage />}
@@ -304,8 +345,13 @@ export default function App() {
         element={<AdminProtectedRoute />}
       />
 
-      {/* Public marketplace pages */}
+      {/* =====================================================
+          PUBLIC MARKETPLACE PAGES
+      ====================================================== */}
+
       <Route element={<OptionalMarketplaceShell />}>
+        {/* NaijaFix marketplace */}
+
         <Route
           path="/naijafix"
           element={<NaijaFixPage />}
@@ -316,10 +362,13 @@ export default function App() {
           element={<ServiceDetailsPage />}
         />
 
+        {/* Public professional profile */}
         <Route
           path="/naijafix/professional/:professionalId"
           element={<ProfessionalProfilePage />}
         />
+
+        {/* NaijaTrade marketplace */}
 
         <Route
           path="/naijatrade"
@@ -337,8 +386,13 @@ export default function App() {
         />
       </Route>
 
-      {/* Authenticated application */}
+      {/* =====================================================
+          AUTHENTICATED APPLICATION
+      ====================================================== */}
+
       <Route element={<AuthGuard />}>
+        {/* Authentication onboarding */}
+
         <Route
           path="/onboarding"
           element={<OnboardingPage />}
@@ -349,7 +403,10 @@ export default function App() {
           element={<CompleteProfilePage />}
         />
 
+        {/* Require completed onboarding */}
         <Route element={<OnboardingGuard />}>
+          {/* Workspace entry and account switching */}
+
           <Route
             path="/account"
             element={<WorkspaceEntryPage />}
@@ -370,7 +427,10 @@ export default function App() {
             element={<WorkspaceSettingsPage />}
           />
 
-          {/* Customer dashboard */}
+          {/* =================================================
+              CUSTOMER DASHBOARD
+          ================================================== */}
+
           <Route
             path="/workspace/customer"
             element={
@@ -380,7 +440,10 @@ export default function App() {
             }
           />
 
-          {/* Professional dashboard */}
+          {/* =================================================
+              PROFESSIONAL DASHBOARD
+          ================================================== */}
+
           <Route
             path="/workspace/professional"
             element={
@@ -390,7 +453,10 @@ export default function App() {
             }
           />
 
-          {/* Seller dashboard */}
+          {/* =================================================
+              SELLER DASHBOARD
+          ================================================== */}
+
           <Route
             path="/workspace/seller"
             element={
@@ -400,8 +466,15 @@ export default function App() {
             }
           />
 
-          {/* Main application shell */}
+          {/* =================================================
+              MAIN APPLICATION SHELL
+          ================================================== */}
+
           <Route element={<AppShell />}>
+            {/* ---------------------------------------------
+                WALLET
+            ---------------------------------------------- */}
+
             <Route
               path="/wallet"
               element={<WalletDashboardPage />}
@@ -412,10 +485,9 @@ export default function App() {
               element={<WalletFundingPage />}
             />
 
-            <Route
-              path="/freelancer/payout"
-              element={<FreelancerPayoutPage />}
-            />
+            {/* ---------------------------------------------
+                BOOKINGS
+            ---------------------------------------------- */}
 
             <Route
               path="/bookings"
@@ -427,35 +499,95 @@ export default function App() {
               element={<BookingCreatePage />}
             />
 
+            {/* ---------------------------------------------
+                PROFESSIONAL PROFILE AND SERVICES
+            ---------------------------------------------- */}
+
             <Route
               path="/professional/services"
-              element={<ProfessionalServicesPage />}
+              element={
+                <WorkspaceRoleGuard role="professional">
+                  <ProfessionalServicesPage />
+                </WorkspaceRoleGuard>
+              }
             />
 
             <Route
               path="/professional/services/new"
-              element={<ProfessionalServicesPage />}
+              element={
+                <WorkspaceRoleGuard role="professional">
+                  <ProfessionalServicesPage />
+                </WorkspaceRoleGuard>
+              }
             />
+
+            {/* Professional profile editor uses the
+                freelancer-style service and availability page. */}
+            <Route
+              path="/professional/profile"
+              element={
+                <WorkspaceRoleGuard role="professional">
+                  <ProfessionalServicesPage />
+                </WorkspaceRoleGuard>
+              }
+            />
+
+            <Route
+              path="/freelancer/payout"
+              element={
+                <WorkspaceRoleGuard role="professional">
+                  <FreelancerPayoutPage />
+                </WorkspaceRoleGuard>
+              }
+            />
+
+            {/* ---------------------------------------------
+                CUSTOMER PROFILE
+            ---------------------------------------------- */}
 
             <Route
               path="/profile"
-              element={<ProfilePage />}
+              element={
+                <WorkspaceRoleGuard role="customer">
+                  <ProfilePage />
+                </WorkspaceRoleGuard>
+              }
+            />
+
+            {/* ---------------------------------------------
+                SELLER STORE AND PRODUCTS
+            ---------------------------------------------- */}
+
+            <Route
+              path="/seller/store"
+              element={
+                <WorkspaceRoleGuard role="seller">
+                  <TradeStorePage />
+                </WorkspaceRoleGuard>
+              }
             />
 
             <Route
-              path="/inbox"
-              element={<InboxPage />}
+              path="/seller/profile"
+              element={
+                <WorkspaceRoleGuard role="seller">
+                  <TradeStorePage />
+                </WorkspaceRoleGuard>
+              }
             />
 
             <Route
-              path="/messages/:id"
-              element={<MessagePage />}
+              path="/seller/products"
+              element={
+                <WorkspaceRoleGuard role="seller">
+                  <TradeSellerProductsPage />
+                </WorkspaceRoleGuard>
+              }
             />
 
-            <Route
-              path="/notifications"
-              element={<NotificationsPage />}
-            />
+            {/* ---------------------------------------------
+                TRADE ORDERS AND CHECKOUT
+            ---------------------------------------------- */}
 
             <Route
               path="/naijatrade/checkout/:id"
@@ -472,21 +604,7 @@ export default function App() {
               element={<TradeOrderDetailsPage />}
             />
 
-            <Route
-              path="/seller/store"
-              element={<TradeStorePage />}
-            />
-
-            <Route
-              path="/seller/products"
-              element={<TradeSellerProductsPage />}
-            />
-
-            <Route
-              path="/professional/profile"
-              element={<ProfilePage />}
-            />
-
+            {/* Legacy order route compatibility */}
             <Route
               path="/trade/orders"
               element={<TradeOrdersPage />}
@@ -496,11 +614,37 @@ export default function App() {
               path="/trade/order/:id"
               element={<TradeOrderDetailsPage />}
             />
+
+            {/* ---------------------------------------------
+                MESSAGES
+            ---------------------------------------------- */}
+
+            <Route
+              path="/inbox"
+              element={<InboxPage />}
+            />
+
+            <Route
+              path="/messages/:id"
+              element={<MessagePage />}
+            />
+
+            {/* ---------------------------------------------
+                NOTIFICATIONS
+            ---------------------------------------------- */}
+
+            <Route
+              path="/notifications"
+              element={<NotificationsPage />}
+            />
           </Route>
         </Route>
       </Route>
 
-      {/* Fallback */}
+      {/* =====================================================
+          FALLBACK
+      ====================================================== */}
+
       <Route
         path="*"
         element={<NotFoundPage />}

@@ -226,6 +226,8 @@ export async function updateFixService(
   id: string,
   updates: Partial<FixService>
 ): Promise<FixService> {
+  const db = client();
+
   const allowed = {
     title: updates.title,
     description: updates.description,
@@ -244,6 +246,7 @@ export async function updateFixService(
     location_area: updates.location_area,
     street_address: updates.street_address,
     location_sharing_enabled: updates.location_sharing_enabled,
+    is_active: updates.is_active,
   };
 
   const clean = Object.fromEntries(
@@ -252,7 +255,11 @@ export async function updateFixService(
     )
   );
 
-  const { data, error } = await client()
+  if (Object.keys(clean).length === 0) {
+    throw new Error("No valid service changes were provided.");
+  }
+
+  const { data, error } = await db
     .from("fix_services")
     .update(clean)
     .eq("id", id)
@@ -260,6 +267,7 @@ export async function updateFixService(
     .single();
 
   if (error) throw error;
+  if (!data) throw new Error("Service could not be updated.");
 
   return data as FixService;
 }

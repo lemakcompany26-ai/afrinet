@@ -8,12 +8,6 @@ import type {
   TradeStore,
 } from "../types/trade";
 
-/**
- * Public marketplace:
- * Only approved, active products belonging to approved,
- * active stores with available stock are returned.
- */
-
 export async function getTradeProducts(
   search = "",
   category = "",
@@ -67,9 +61,6 @@ export async function getTradeProducts(
   return (data ?? []) as TradeProduct[];
 }
 
-/**
- * Retrieve one publicly available product.
- */
 export async function getTradeProduct(
   id: string
 ): Promise<TradeProduct> {
@@ -95,28 +86,17 @@ export async function getTradeProduct(
     .single();
 
   if (error) throw error;
-
-  if (!data) {
-    throw new Error("Product not found or no longer available.");
-  }
+  if (!data) throw new Error("Product not found or no longer available.");
 
   return data as TradeProduct;
 }
 
-/**
- * Retrieve the signed-in seller's store.
- */
 export async function getMyTradeStore(): Promise<TradeStore | null> {
   const db = requireSupabase();
-
-  const { data: auth, error: authError } =
-    await db.auth.getUser();
+  const { data: auth, error: authError } = await db.auth.getUser();
 
   if (authError) throw authError;
-
-  if (!auth.user) {
-    throw new Error("Please sign in first.");
-  }
+  if (!auth.user) throw new Error("Please sign in first.");
 
   const { data, error } = await db
     .from("trade_stores")
@@ -125,13 +105,9 @@ export async function getMyTradeStore(): Promise<TradeStore | null> {
     .maybeSingle();
 
   if (error) throw error;
-
   return data as TradeStore | null;
 }
 
-/**
- * Create or update the signed-in seller's store.
- */
 export async function saveTradeStore(input: {
   store_name: string;
   description: string;
@@ -145,7 +121,6 @@ export async function saveTradeStore(input: {
   location_sharing_enabled?: boolean;
 }): Promise<TradeStore> {
   const db = requireSupabase();
-
   const { data: auth, error: authError } = await db.auth.getUser();
 
   if (authError) throw authError;
@@ -154,10 +129,7 @@ export async function saveTradeStore(input: {
   const { data, error } = await db
     .from("trade_stores")
     .upsert(
-      {
-        ...input,
-        owner_id: auth.user.id,
-      },
+      { ...input, owner_id: auth.user.id },
       { onConflict: "owner_id" }
     )
     .select()
@@ -169,21 +141,12 @@ export async function saveTradeStore(input: {
   return data as TradeStore;
 }
 
-/**
- * Retrieve all products belonging to the signed-in seller,
- * including pending and rejected listings.
- */
 export async function getMyTradeProducts(): Promise<TradeProduct[]> {
   const db = requireSupabase();
-
-  const { data: auth, error: authError } =
-    await db.auth.getUser();
+  const { data: auth, error: authError } = await db.auth.getUser();
 
   if (authError) throw authError;
-
-  if (!auth.user) {
-    throw new Error("Please sign in first.");
-  }
+  if (!auth.user) throw new Error("Please sign in first.");
 
   const { data, error } = await db
     .from("trade_products")
@@ -192,14 +155,9 @@ export async function getMyTradeProducts(): Promise<TradeProduct[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
+  if (!data?.length) return [];
 
-  if (!data?.length) {
-    return [];
-  }
-
-  const sellerIds = [
-    ...new Set(data.map((item: any) => item.seller_id)),
-  ];
+  const sellerIds = [...new Set(data.map((item: any) => item.seller_id))];
 
   const { data: profiles, error: profileError } = await db
     .from("public_profile_cards")
@@ -218,11 +176,6 @@ export async function getMyTradeProducts(): Promise<TradeProduct[]> {
   })) as TradeProduct[];
 }
 
-/**
- * Submit a new product.
- * Database triggers should force new listings to pending
- * and inactive until an administrator approves them.
- */
 export async function createTradeProduct(input: {
   store_id: string;
   title: string;
@@ -232,31 +185,30 @@ export async function createTradeProduct(input: {
   stock_quantity: number;
   image_url?: string;
   condition: "new" | "used" | "refurbished";
+  delivery_duration_days?: number | null;
 }): Promise<TradeProduct> {
   const db = requireSupabase();
-
-  const { data: auth, error: authError } =
-    await db.auth.getUser();
+  const { data: auth, error: authError } = await db.auth.getUser();
 
   if (authError) throw authError;
-
-  if (!auth.user) {
-    throw new Error("Please sign in first.");
-  }
-
-  if (!input.title.trim()) {
-    throw new Error("Enter a product name.");
-  }
+  if (!auth.user) throw new Error("Please sign in first.");
+  if (!input.title.trim()) throw new Error("Enter a product name.");
 
   if (!Number.isFinite(input.price) || input.price <= 0) {
     throw new Error("Enter a valid product price.");
   }
 
-  if (
-    !Number.isInteger(input.stock_quantity) ||
-    input.stock_quantity < 0
-  ) {
+  if (!Number.isInteger(input.stock_quantity) || input.stock_quantity < 0) {
     throw new Error("Enter a valid stock quantity.");
+  }
+
+  if (
+    input.delivery_duration_days != null &&
+    (!Number.isInteger(input.delivery_duration_days) ||
+      input.delivery_duration_days < 1 ||
+      input.delivery_duration_days > 365)
+  ) {
+    throw new Error("Delivery duration must be between 1 and 365 days.");
   }
 
   const { data, error } = await db
@@ -270,17 +222,11 @@ export async function createTradeProduct(input: {
     .single();
 
   if (error) throw error;
-
-  if (!data) {
-    throw new Error("Could not create your product.");
-  }
+  if (!data) throw new Error("Could not create your product.");
 
   return data as TradeProduct;
 }
 
-/**
- * Update a seller's product.
- */
 export async function updateTradeProduct(
   id: string,
   input: Partial<
@@ -294,10 +240,20 @@ export async function updateTradeProduct(
       | "image_url"
       | "condition"
       | "is_active"
+      | "delivery_duration_days"
     >
   >
 ): Promise<TradeProduct> {
   const db = requireSupabase();
+
+  if (
+    input.delivery_duration_days != null &&
+    (!Number.isInteger(input.delivery_duration_days) ||
+      input.delivery_duration_days < 1 ||
+      input.delivery_duration_days > 365)
+  ) {
+    throw new Error("Delivery duration must be between 1 and 365 days.");
+  }
 
   const { data, error } = await db
     .from("trade_products")
@@ -307,35 +263,26 @@ export async function updateTradeProduct(
     .single();
 
   if (error) throw error;
-
-  if (!data) {
-    throw new Error("Could not update your product.");
-  }
+  if (!data) throw new Error("Could not update the product.");
 
   return data as TradeProduct;
 }
 
 /**
- * Create a trade order and its item.
- *
- * This creates an order record only.
- * It does not debit a wallet or create escrow.
+ * Wallet-only checkout. The database calculates the real total,
+ * validates stock and seller, and creates the escrow atomically.
  */
 export async function placeTradeOrder(
   product: TradeProduct,
   quantity: number,
-  delivery: DeliveryDetails
+  delivery: DeliveryDetails,
+  idempotencyKey: string
 ): Promise<TradeOrder> {
   const db = requireSupabase();
-
-  const { data: auth, error: authError } =
-    await db.auth.getUser();
+  const { data: auth, error: authError } = await db.auth.getUser();
 
   if (authError) throw authError;
-
-  if (!auth.user) {
-    throw new Error("Please sign in first.");
-  }
+  if (!auth.user) throw new Error("Please sign in first.");
 
   if (product.seller_id === auth.user.id) {
     throw new Error("You cannot order your own product.");
@@ -349,71 +296,33 @@ export async function placeTradeOrder(
     throw new Error("Please choose a valid quantity.");
   }
 
-  if (
-    !product.is_active ||
-    product.stock_quantity < 1
-  ) {
-    throw new Error("This product is no longer available.");
+  if (!idempotencyKey || idempotencyKey.length < 16) {
+    throw new Error("Invalid checkout request. Please refresh and try again.");
   }
 
-  const { data: order, error: orderError } = await db
-    .from("trade_orders")
-    .insert({
-      buyer_id: auth.user.id,
-      delivery_name: delivery.delivery_name.trim(),
-      delivery_phone: delivery.delivery_phone.trim(),
-      delivery_address: delivery.delivery_address.trim(),
-      buyer_note: delivery.buyer_note?.trim() ?? "",
-    })
-    .select()
-    .single();
+  const { data: orderId, error } = await db.rpc(
+    "afrinet_checkout_trade_order",
+    {
+      p_items: [
+        {
+          product_id: product.id,
+          quantity,
+        },
+      ],
+      p_delivery_name: delivery.delivery_name.trim(),
+      p_delivery_phone: delivery.delivery_phone.trim(),
+      p_delivery_address: delivery.delivery_address.trim(),
+      p_buyer_note: delivery.buyer_note?.trim() ?? "",
+      p_idempotency_key: idempotencyKey,
+    }
+  );
 
-  if (orderError) throw orderError;
+  if (error) throw error;
+  if (!orderId) throw new Error("Wallet checkout did not return an order.");
 
-  if (!order) {
-    throw new Error("Could not create your order.");
-  }
-
-  const { error: itemError } = await db
-    .from("trade_order_items")
-    .insert({
-      order_id: order.id,
-      product_id: product.id,
-      seller_id: product.seller_id,
-      product_title: product.title,
-      unit_price: product.price,
-      quantity,
-      line_total: product.price * quantity,
-    });
-
-  if (itemError) {
-    await db
-      .from("trade_orders")
-      .update({ status: "cancelled" })
-      .eq("id", order.id);
-
-    throw itemError;
-  }
-
-  const { data: savedOrder, error: readError } = await db
-    .from("trade_orders")
-    .select("*, trade_order_items(*)")
-    .eq("id", order.id)
-    .single();
-
-  if (readError) throw readError;
-
-  if (!savedOrder) {
-    throw new Error("Could not retrieve your order.");
-  }
-
-  return savedOrder as TradeOrder;
+  return getTradeOrder(String(orderId));
 }
 
-/**
- * Retrieve orders visible to the signed-in user.
- * Supabase RLS must restrict records to the buyer/seller.
- */
 export async function getTradeOrders(): Promise<TradeOrder[]> {
   const db = requireSupabase();
 
@@ -423,16 +332,10 @@ export async function getTradeOrders(): Promise<TradeOrder[]> {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-
   return (data ?? []) as TradeOrder[];
 }
 
-/**
- * Retrieve one order.
- */
-export async function getTradeOrder(
-  id: string
-): Promise<TradeOrder> {
+export async function getTradeOrder(id: string): Promise<TradeOrder> {
   const db = requireSupabase();
 
   const { data, error } = await db
@@ -442,17 +345,11 @@ export async function getTradeOrder(
     .single();
 
   if (error) throw error;
-
-  if (!data) {
-    throw new Error("Order not found.");
-  }
+  if (!data) throw new Error("Order not found.");
 
   return data as TradeOrder;
 }
 
-/**
- * Update an order's status.
- */
 export async function updateTradeOrderStatus(
   id: string,
   status: TradeOrder["status"]
@@ -467,17 +364,11 @@ export async function updateTradeOrderStatus(
     .single();
 
   if (error) throw error;
-
-  if (!data) {
-    throw new Error("Could not update the order.");
-  }
+  if (!data) throw new Error("Could not update the order.");
 
   return data as TradeOrder;
 }
 
-/**
- * Retrieve an approved seller storefront and its public products.
- */
 export async function getTradeSeller(
   sellerId: string
 ): Promise<TradeStore> {
@@ -492,17 +383,12 @@ export async function getTradeSeller(
     .single();
 
   if (storeError) throw storeError;
-
-  if (!store) {
-    throw new Error("Seller storefront unavailable.");
-  }
+  if (!store) throw new Error("Seller storefront unavailable.");
 
   const [profileResult, productsResult] = await Promise.all([
     db
       .from("public_profile_cards")
-      .select(
-        "display_name,username,avatar_url,location,availability_status"
-      )
+      .select("display_name,username,avatar_url,location,availability_status")
       .eq("id", sellerId)
       .maybeSingle(),
 

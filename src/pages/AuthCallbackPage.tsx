@@ -4,18 +4,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { getUserProfile, saveUserProfile } from "../lib/profile";
 import {
+  accountTypeForRole,
   getAccountRole,
   getProfileCompletionRoute,
 } from "../lib/authRouting";
-
-function accountTypeForRole(
-  role: "customer" | "professional" | "seller" | "both"
-) {
-  if (role === "professional") return "professional" as const;
-  if (role === "seller") return "business" as const;
-  if (role === "both") return "both" as const;
-  return "customer" as const;
-}
 
 export default function AuthCallbackPage() {
   const navigate = useNavigate();
@@ -52,13 +44,12 @@ export default function AuthCallbackPage() {
 
         if (!session?.user) {
           throw new Error(
-            "Your sign-in could not be completed. Please try signing in again."
+            "Your sign-in could not be completed. Please try again."
           );
         }
 
         const user = session.user;
         const metadata = user.user_metadata ?? {};
-
         const existingProfile = await getUserProfile(user.id);
 
         const role = getAccountRole(
@@ -66,8 +57,6 @@ export default function AuthCallbackPage() {
           existingProfile?.account_type ?? metadata.account_type
         );
 
-        // Create or update the profile without marking onboarding complete.
-        // Only the actual complete-profile flow should set that flag.
         const savedProfile = await saveUserProfile(user.id, {
           account_role: role,
           account_type: accountTypeForRole(role),
@@ -90,27 +79,23 @@ export default function AuthCallbackPage() {
 
         if (!active) return;
 
-        const destination = getProfileCompletionRoute(
-          savedProfile,
-          user
-        );
+        const destination = getProfileCompletionRoute(savedProfile, user);
 
-        if (destination === "/complete-profile") {
-          setMessage("Let's finish setting up your AFRINET profile...");
-        } else {
-          setMessage("Welcome back. Opening your dashboard...");
-        }
+        setMessage(
+          destination === "/complete-profile"
+            ? "Let's finish setting up your AFRINET profile..."
+            : "Welcome back. Opening your dashboard..."
+        );
 
         navigate(destination, { replace: true });
       } catch (err) {
-        console.error("AFRINET authentication callback failed:", err);
-
+        console.error("AFRINET OAuth callback failed:", err);
         if (!active) return;
 
         setError(
           err instanceof Error
             ? err.message
-            : "We could not complete your sign-in. Please try again."
+            : "We could not complete your sign-in."
         );
       }
     }
@@ -129,9 +114,7 @@ export default function AuthCallbackPage() {
           <div className="auth-brand-mark">A</div>
           <span className="section-kicker">ACCOUNT SIGN-IN</span>
           <h1>Sign-in unsuccessful</h1>
-          <p className="auth-description" role="alert">
-            {error}
-          </p>
+          <p className="auth-description" role="alert">{error}</p>
           <Link to="/login" className="auth-submit">
             Continue to sign in
           </Link>

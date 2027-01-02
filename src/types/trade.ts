@@ -52,6 +52,7 @@ export interface TradeProduct {
   image_url: string | null;
   image_urls?: string[];
   condition: TradeCondition;
+  delivery_duration_days?: number | null;
   is_active: boolean;
   created_at: string;
   location_state?: string | null;
@@ -98,6 +99,10 @@ export interface TradeOrder {
   buyer_id: string;
   total_amount: number;
   status: TradeOrderStatus;
+  payment_status?: string | null;
+  seller_ids?: string[] | null;
+  escrow_id?: string | null;
+  delivery_deadline_at?: string | null;
   delivery_name: string;
   delivery_phone: string;
   delivery_address: string;

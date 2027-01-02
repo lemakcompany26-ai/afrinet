@@ -1,4 +1,9 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+
+import {
+  useId,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
 
 interface Props extends InputHTMLAttributes<HTMLInputElement> {
   label: string;
@@ -13,21 +18,56 @@ export default function FintechTextField({
   hint,
   error,
   id,
+  className,
+  required,
   ...inputProps
 }: Props) {
-  const fieldId = id || label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const generatedId = useId();
+  const fieldId = id || `afr-field-${generatedId}`;
+  const hintId = `${fieldId}-hint`;
+  const errorId = `${fieldId}-error`;
 
   return (
     <div className="afrinet-fintech-field">
-      <label htmlFor={fieldId}>{label}</label>
+      <label htmlFor={fieldId}>
+        {label}
+        {required && <span aria-hidden="true"> *</span>}
+      </label>
 
-      <div className="afrinet-fintech-input">
-        {icon}
-        <input id={fieldId} {...inputProps} />
+      <div
+        className={`afrinet-fintech-input ${error ? "has-error" : ""}`}
+      >
+        {icon && (
+          <span className="afrinet-fintech-field-icon" aria-hidden="true">
+            {icon}
+          </span>
+        )}
+
+        <input
+          id={fieldId}
+          className={className}
+          required={required}
+          aria-invalid={Boolean(error)}
+          aria-describedby={
+            error ? errorId : hint ? hintId : undefined
+          }
+          {...inputProps}
+        />
       </div>
 
-      {hint && !error && <small>{hint}</small>}
-      {error && <small className="auth-error">{error}</small>}
+      {hint && !error && (
+        <small id={hintId}>{hint}</small>
+      )}
+
+      {error && (
+        <small
+          id={errorId}
+          className="auth-error"
+          role="alert"
+        >
+          {error}
+        </small>
+      )}
     </div>
   );
 }

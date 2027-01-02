@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import GoogleSignInCard from "../components/GoogleSignInCard";
 import {
   ArrowLeft,
   ArrowRight,

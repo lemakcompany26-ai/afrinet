@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowRight, ArrowUpRight, MapPin, Search, ShoppingBag,
   Package, RefreshCw, Store, ShieldCheck, Sparkles,
-  Heart, SlidersHorizontal, Truck,
+  Heart, Truck,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getTradeProducts } from "../lib/trade";

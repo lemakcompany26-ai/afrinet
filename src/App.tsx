@@ -25,7 +25,6 @@ import AuthCallbackPage from "./pages/AuthCallbackPage";
 import OnboardingPage from "./pages/OnboardingPage";
 import CompleteProfilePage from "./pages/CompleteProfilePage";
 
-import AccountPage from "./pages/AccountPage";
 import NaijaFixPage from "./pages/NaijaFixPage";
 import NaijaTradePage from "./pages/NaijaTradePage";
 import ServiceDetailsPage from "./pages/ServiceDetailsPage";
